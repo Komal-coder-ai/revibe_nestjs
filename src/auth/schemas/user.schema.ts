@@ -76,7 +76,7 @@ export class User extends Document {
   @Prop({ default: false })
   isPrivate: boolean;
 
-  // Security fields
+  // Security  fields
   @Prop({ default: 0 })
   failedLoginAttempts: number;
 

@@ -140,6 +140,7 @@ export class AuthService {
   // Step 2: Verify OTP
   async verifyOtp(
     verifyOtpDto: VerifyOtpDto,
+    ip: string,
   ): Promise<{
     data: {
       status: boolean;
@@ -297,14 +298,14 @@ export class AuthService {
 
   // Step 4: Complete Profile
   async completeProfile(
-    userId: string,
     completeProfileDto: CompleteProfileDto,
+    ip: string,
   ): Promise<{ data: { status: boolean; message: string; userId?: string; accessToken?: string; refreshToken?: string } }> {
     try {
-      const { name, username, bio, email, referralCode, profileImage } =
+      const { countryCode, phone, name, username, bio, email, referralCode, profileImage } =
         completeProfileDto;
 
-      const user = await this.userModel.findOne({ _id: userId, isDeleted: false });
+      const user = await this.userModel.findOne({ countryCode, phone, isDeleted: false });
 
       if (!user) {
         throw new NotFoundException('User not found');
@@ -313,6 +314,8 @@ export class AuthService {
       if (!user.isVerified) {
         throw new BadRequestException('Please verify OTP first');
       }
+
+      const userId = user._id.toString();
 
       // Check if username already exists
       if (username) {
@@ -465,47 +468,18 @@ export class AuthService {
     }
   }
 
-  async logout(userId: string): Promise<{ data: { status: boolean; message: string } }> {
-    try {
-      // In a simple implementation, logout is handled client-side by removing tokens
-      return {
-        data: {
-          status: true,
-          message: 'Logged out successfully',
-        },
-      };
-    } catch (error) {
-      return {
-        data: {
-          status: false,
-          message: error.message,
-        },
-      };
-    }
-  }
-
-  async logoutAllDevices(userId: string): Promise<{ data: { status: boolean; message: string } }> {
-    try {
-      // In a simple implementation, logout is handled client-side by removing tokens
-      return {
-        data: {
-          status: true,
-          message: 'Logged out from all devices successfully',
-        },
-      };
-    } catch (error) {
-      return {
-        data: {
-          status: false,
-          message: error.message,
-        },
-      };
-    }
+  async logout(userId?: string): Promise<{ data: { status: boolean; message: string } }> {
+    return {
+      data: {
+        status: true,
+        message: 'Logged out successfully. Please remove tokens from client.',
+      },
+    };
   }
 
   // Helper methods
   private generateOTP(): string {
-    return Math.floor(100000 + Math.random() * 900000).toString();
+    return Math.floor(1000 + Math.random() * 9000).toString();
   }
 
   private generateReferralCode(username: string): string {

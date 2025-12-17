@@ -11,7 +11,7 @@ export class VerifyAadhaarDto {
   countryCode: string;
 
   @ApiProperty({
-    description: 'Mobile number without country code',
+    description: 'Mobile number without country code (already verified via OTP)',
     example: '9876543210',
   })
   @IsString()

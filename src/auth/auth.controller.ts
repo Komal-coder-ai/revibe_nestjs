@@ -6,7 +6,7 @@ import {
   Ip,
   HttpCode,
   HttpStatus,
-  UseGuards ,
+  UseGuards,
   Request,
   Param,
 } from '@nestjs/common';
@@ -42,7 +42,7 @@ export class AuthController {
   @ApiOperation({
     summary: 'Step 1: Send OTP to mobile number',
     description:
-      'Send 6-digit OTP to mobile number for authentication. Creates user if not exists.',
+      'Send 4-digit OTP to mobile number for authentication. Creates user if not exists.',
   })
   @ApiResponse({
     status: 200,
@@ -61,7 +61,7 @@ export class AuthController {
   @ApiOperation({
     summary: 'Resend OTP to mobile number',
     description:
-      'Resend 6-digit OTP to existing user mobile number. User must exist.',
+      'Resend 4-digit OTP to existing user mobile number. User must exist.',
   })
   @ApiResponse({
     status: 200,
@@ -85,8 +85,8 @@ export class AuthController {
     status: 200,
     description: 'OTP verified successfully. Returns tokens for returning users or next steps for new users.',
   })
-  async verifyOtp(@Body() verifyOtpDto: VerifyOtpDto) {
-    return this.authService.verifyOtp(verifyOtpDto);
+  async verifyOtp(@Body() verifyOtpDto: VerifyOtpDto, @Ip() ip: string) {
+    return this.authService.verifyOtp(verifyOtpDto, ip);
   }
 
   @Post('verifyAadhaar')
@@ -103,7 +103,7 @@ export class AuthController {
     return this.authService.verifyAadhaar(verifyAadhaarDto);
   }
 
-  @Post('completeProfile/:userId')
+  @Post('completeProfile')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: 'Step 4: Complete user profile',
@@ -116,10 +116,10 @@ export class AuthController {
     type: LoginResponseDto,
   })
   async completeProfile(
-    @Param('userId') userId: string,
     @Body() completeProfileDto: CompleteProfileDto,
+    @Ip() ip: string,
   ) {
-    return this.authService.completeProfile(userId, completeProfileDto);
+    return this.authService.completeProfile(completeProfileDto, ip);
   }
 
   @Post('demoLogin')
@@ -133,6 +133,7 @@ export class AuthController {
     description: 'Demo user logged in successfully',
     type: LoginResponseDto,
   })
+
   async demoLogin(
     @Body() demoLoginDto: DemoLoginDto,
     @Ip() ip: string,
@@ -160,8 +161,6 @@ export class AuthController {
 
   @Post('logout')
   @HttpCode(HttpStatus.OK)
-  // @UseGuards(JwtAuthGuard)
-  // @ApiBearerAuth()
   @ApiOperation({
     summary: 'Logout',
     description: 'Logout user (client should remove tokens).',
@@ -172,23 +171,7 @@ export class AuthController {
     type: MessageResponseDto,
   })
   async logout(@Request() req) {
-    return this.authService.logout(req.user.userId);
-  }
-
-  @Post('logoutAll')
-  @HttpCode(HttpStatus.OK)
-  // @UseGuards(JwtAuthGuard)
-  // @ApiBearerAuth()
-  @ApiOperation({
-    summary: 'Logout from all devices',
-    description: 'Logout user from all devices (client should remove tokens).',
-  })
-  @ApiResponse({
-    status: 200,
-    description: 'Logged out from all devices successfully',
-    type: MessageResponseDto,
-  })
-  async logoutAllDevices(@Request() req) {
-    return this.authService.logoutAllDevices(req.user.userId);
+    const userId = req.user?.userId;
+    return this.authService.logout(userId);
   }
 }

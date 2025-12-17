@@ -54,7 +54,7 @@ export class SendOtpResponseDto {
 
   @ApiProperty({
     description: 'OTP code (for development/testing only)',
-    example: '123456',
+    example: '1234',
   })
   otp: string;
 }

@@ -57,6 +57,20 @@ export class ImageDto {
 
 export class CompleteProfileDto {
   @ApiProperty({
+    description: 'Country code',
+    example: '+91',
+  })
+  @IsString()
+  countryCode: string;
+
+  @ApiProperty({
+    description: 'Mobile number without country code (already verified via OTP)',
+    example: '9876543210',
+  })
+  @IsString()
+  phone: string;
+
+  @ApiProperty({
     description: 'User full name',
     example: 'John Doe',
   })

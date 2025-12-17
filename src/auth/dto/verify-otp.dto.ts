@@ -18,10 +18,10 @@ export class VerifyOtpDto {
   phone: string;
 
   @ApiProperty({
-    description: '6-digit OTP code',
-    example: '123456',
+    description: '4-digit OTP code',
+    example: '1234',
   })
   @IsString()
-  @Length(6, 6, { message: 'OTP must be exactly 6 digits' })
+  @Length(4, 4, { message: 'OTP must be exactly 4 digits' })
   otp: string;
 }
