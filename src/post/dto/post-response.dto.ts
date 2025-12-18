@@ -1,3 +1,25 @@
+export class UserSummaryDto {
+  @ApiProperty({ example: '507f1f77bcf86cd799439011' })
+  userId: string;
+
+  @ApiProperty({ example: 'johndoe' })
+  username: string;
+
+  @ApiProperty({ example: 'John Doe' })
+  name: string;
+
+  @ApiPropertyOptional({
+    description: 'Profile image',
+    example: {
+      imageUrl: 'https://example.com/profile/image.jpg',
+      thumbUrl: 'https://example.com/profile/thumb.jpg',
+    },
+  })
+  profileImage?: {
+    imageUrl: string;
+    thumbUrl: string;
+  };
+}
 // Post Response DTOs
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
@@ -56,6 +78,9 @@ export class PostResponseDto {
 
   @ApiProperty({ example: ['nature', 'photography'] })
   hashtags?: string[];
+
+  @ApiProperty({ type: UserSummaryDto })
+  user: UserSummaryDto;
 
   @ApiPropertyOptional({
     description: 'Options for poll/quiz (2-4 options)',

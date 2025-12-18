@@ -49,11 +49,7 @@ export class FollowController {
     summary: 'Follow a user',
     description: 'Follow a user. Sends request if account is private, follows directly if public.',
   })
-  @ApiResponse({
-    status: 200,
-    description: 'User followed successfully or request sent',
-    type: FollowResponseDto,
-  })
+  // @ApiResponse removed
   async followUser(@Request() req, @Body() followUserDto: FollowUserDto) {
     return this.followService.followUser(req.user.userId, followUserDto);
   }
@@ -64,11 +60,7 @@ export class FollowController {
     summary: 'Unfollow a user',
     description: 'Unfollow a user you are currently following.',
   })
-  @ApiResponse({
-    status: 200,
-    description: 'User unfollowed successfully',
-    type: FollowResponseDto,
-  })
+  // @ApiResponse removed
   async unfollowUser(@Request() req, @Body() unfollowUserDto: UnfollowUserDto) {
     unfollowUserDto.followerId = req.user.userId;
     return this.followService.unfollowUser(unfollowUserDto);
@@ -80,11 +72,7 @@ export class FollowController {
     summary: 'Accept follow request',
     description: 'Accept a pending follow request (for private accounts).',
   })
-  @ApiResponse({
-    status: 200,
-    description: 'Follow request accepted successfully',
-    type: FollowResponseDto,
-  })
+  // @ApiResponse removed
   async acceptFollowRequest(@Request() req, @Body() acceptDto: AcceptFollowRequestDto) {
     return this.followService.acceptFollowRequest(req.user.userId, acceptDto);
   }
@@ -95,11 +83,7 @@ export class FollowController {
     summary: 'Reject follow request',
     description: 'Reject a pending follow request (for private accounts).',
   })
-  @ApiResponse({
-    status: 200,
-    description: 'Follow request rejected successfully',
-    type: FollowResponseDto,
-  })
+  // @ApiResponse removed
   async rejectFollowRequest(@Request() req, @Body() rejectDto: RejectFollowRequestDto) {
     return this.followService.rejectFollowRequest(req.user.userId, rejectDto);
   }
@@ -110,11 +94,7 @@ export class FollowController {
     summary: 'Remove a follower',
     description: 'Remove a user from your followers list.',
   })
-  @ApiResponse({
-    status: 200,
-    description: 'Follower removed successfully',
-    type: FollowResponseDto,
-  })
+  // @ApiResponse removed
   async removeFollower(@Request() req, @Body() removeDto: RemoveFollowerDto) {
     return this.followService.removeFollower(req.user.userId, removeDto);
   }
@@ -128,27 +108,20 @@ export class FollowController {
   @ApiParam({
     name: 'userId',
     description: 'User ID',
-    example: '507f1f77bcf86cd799439011',
   })
   @ApiQuery({
     name: 'page',
     required: false,
     type: Number,
     description: 'Page number',
-    example: 1,
   })
   @ApiQuery({
     name: 'limit',
     required: false,
     type: Number,
     description: 'Items per page',
-    example: 20,
   })
-  @ApiResponse({
-    status: 200,
-    description: 'Followers retrieved successfully',
-    type: FollowersListResponseDto,
-  })
+  // @ApiResponse removed
   async getFollowers(
     @Param('userId') userId: string,
     @Query('page') page?: number,
@@ -166,27 +139,20 @@ export class FollowController {
   @ApiParam({
     name: 'userId',
     description: 'User ID',
-    example: '507f1f77bcf86cd799439011',
   })
   @ApiQuery({
     name: 'page',
     required: false,
     type: Number,
     description: 'Page number',
-    example: 1,
   })
   @ApiQuery({
     name: 'limit',
     required: false,
     type: Number,
     description: 'Items per page',
-    example: 20,
   })
-  @ApiResponse({
-    status: 200,
-    description: 'Following retrieved successfully',
-    type: FollowingListResponseDto,
-  })
+  // @ApiResponse removed
   async getFollowing(
     @Param('userId') userId: string,
     @Query('page') page?: number,
@@ -206,19 +172,14 @@ export class FollowController {
     required: false,
     type: Number,
     description: 'Page number',
-    example: 1,
   })
   @ApiQuery({
     name: 'limit',
     required: false,
     type: Number,
     description: 'Items per page',
-    example: 20,
   })
-  @ApiResponse({
-    status: 200,
-    description: 'Pending requests retrieved successfully',
-  })
+  // @ApiResponse removed
   async getPendingRequests(
     @Request() req,
     @Query('page') page?: number,
@@ -236,13 +197,8 @@ export class FollowController {
   @ApiParam({
     name: 'userId',
     description: 'User ID',
-    example: '507f1f77bcf86cd799439011',
   })
-  @ApiResponse({
-    status: 200,
-    description: 'Follow stats retrieved successfully',
-    type: FollowStatsDto,
-  })
+  // @ApiResponse removed
   async getFollowStats(@Param('userId') userId: string) {
     return this.followService.getFollowStats(userId);
   }
@@ -256,12 +212,8 @@ export class FollowController {
   @ApiParam({
     name: 'followingId',
     description: 'User ID to check',
-    example: '507f1f77bcf86cd799439011',
   })
-  @ApiResponse({
-    status: 200,
-    description: 'Follow status retrieved successfully',
-  })
+  // @ApiResponse removed
   async checkFollowStatus(@Request() req, @Param('followingId') followingId: string) {
     return this.followService.checkFollowStatus(req.user.userId, followingId);
   }

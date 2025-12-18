@@ -299,13 +299,16 @@ export class AuthService {
   // Step 4: Complete Profile
   async completeProfile(
     completeProfileDto: CompleteProfileDto,
-    ip: string,
+    usersId: string,
+
   ): Promise<{ data: { status: boolean; message: string; userId?: string; accessToken?: string; refreshToken?: string } }> {
     try {
-      const { countryCode, phone, name, username, bio, email, referralCode, profileImage } =
+      console.log(completeProfileDto);
+      
+      const { countryCode, phone, name, username, bio, email, referralCode , profileImage } =
         completeProfileDto;
 
-      const user = await this.userModel.findOne({ countryCode, phone, isDeleted: false });
+      const user = await this.userModel.findOne({ _id: usersId, isDeleted: false });
 
       if (!user) {
         throw new NotFoundException('User not found');
@@ -349,7 +352,7 @@ export class AuthService {
         username,
         bio,
         email,
-        profileImage,
+        profileImage, // S3 not available, commented out
         referredBy: referredByUserId,
         isProfileComplete: true,
       });

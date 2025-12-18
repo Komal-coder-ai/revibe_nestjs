@@ -71,7 +71,7 @@ export class UserProfileResponseDto {
     description: 'Profile image',
     type: ProfileImageDto,
   })
-  profileImage?: ProfileImageDto;
+  // profileImage?: ProfileImageDto; // S3 not available, commented out
 
   @ApiPropertyOptional({
     description: 'Referral code',

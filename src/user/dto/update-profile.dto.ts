@@ -101,7 +101,5 @@ export class UpdateProfileDto {
     type: ImageDto,
   })
   @IsOptional()
-  @ValidateNested()
-  @Type(() => ImageDto)
-  profileImage?: ImageDto;
+  profileImage?: ImageDto; // S3 not available, commented out
 }

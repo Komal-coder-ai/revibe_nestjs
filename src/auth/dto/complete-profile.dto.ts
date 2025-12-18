@@ -55,73 +55,128 @@ export class ImageDto {
   format: string;
 }
 
+// export class CompleteProfileDto {
+//   @ApiProperty({
+//     description: 'Country code',
+//     example: '+91',
+//   })
+//   @IsString()
+//   countryCode: string;
+
+//   @ApiProperty({
+//     description: 'Mobile number without country code (already verified via OTP)',
+//     example: '9876543210',
+//   })
+//   @IsString()
+//   phone: string;
+
+//   @ApiProperty({
+//     description: 'User full name',
+//     example: 'John Doe',
+//   })
+//   @IsString()
+//   @MinLength(2)
+//   @MaxLength(50)
+//   name: string;
+
+//   @ApiProperty({
+//     description: 'Unique username',
+//     example: 'johndoe123',
+//   })
+//   @IsString()
+//   @MinLength(3)
+//   @MaxLength(30)
+//   @Matches(/^[a-zA-Z0-9_]+$/, {
+//     message: 'Username can only contain letters, numbers, and underscores',
+//   })
+//   username: string;
+
+//   @ApiPropertyOptional({
+//     description: 'User bio/description',
+//     example: 'Love photography and travel',
+//   })
+//   @IsOptional()
+//   @IsString()
+//   @MaxLength(150)
+//   bio?: string;
+
+//   @ApiPropertyOptional({
+//     description: 'Email address',
+//     example: 'john@example.com',
+//   })
+//   @IsOptional()
+//   @IsEmail()
+//   email?: string;
+
+//   @ApiPropertyOptional({
+//     description: 'Referral code from another user',
+//     example: 'REF123456',
+//   })
+//   @IsOptional()
+//   @IsString()
+//   referralCode?: string;
+
+//   @ApiPropertyOptional({
+//     description: 'Profile image details',
+//     type: ImageDto,
+//   })
+//   @IsOptional()
+//   profileImage?: ImageDto; // S3 not available, commented out
+// }
+
 export class CompleteProfileDto {
-  @ApiProperty({
-    description: 'Country code',
-    example: '+91',
-  })
+
+  @ApiProperty({ example: '+91' })
   @IsString()
   countryCode: string;
 
-  @ApiProperty({
-    description: 'Mobile number without country code (already verified via OTP)',
-    example: '9876543210',
+  @ApiPropertyOptional({
+    type: 'string',
+    format: 'binary',
+    description: 'Profile image file',
   })
+  @IsOptional()
+  file?: any;
+
+  @ApiProperty({ example: '9876543210' })
   @IsString()
   phone: string;
 
-  @ApiProperty({
-    description: 'User full name',
-    example: 'John Doe',
-  })
+  @ApiProperty({ example: 'John Doe' })
   @IsString()
   @MinLength(2)
   @MaxLength(50)
   name: string;
 
-  @ApiProperty({
-    description: 'Unique username',
-    example: 'johndoe123',
-  })
+  @ApiProperty({ example: 'johndoe123' })
   @IsString()
   @MinLength(3)
   @MaxLength(30)
-  @Matches(/^[a-zA-Z0-9_]+$/, {
-    message: 'Username can only contain letters, numbers, and underscores',
-  })
+  @Matches(/^[a-zA-Z0-9_]+$/)
   username: string;
 
-  @ApiPropertyOptional({
-    description: 'User bio/description',
-    example: 'Love photography and travel',
-  })
+  @ApiPropertyOptional({ example: 'Love photography and travel' })
   @IsOptional()
   @IsString()
   @MaxLength(150)
   bio?: string;
 
-  @ApiPropertyOptional({
-    description: 'Email address',
-    example: 'john@example.com',
-  })
+  @ApiPropertyOptional({ example: 'john@example.com' })
   @IsOptional()
   @IsEmail()
   email?: string;
 
-  @ApiPropertyOptional({
-    description: 'Referral code from another user',
-    example: 'REF123456',
-  })
+  @ApiPropertyOptional({ example: 'REF123456' })
   @IsOptional()
   @IsString()
   referralCode?: string;
 
+  // ✅ LOCAL IMAGE URL (saved from multer)
   @ApiPropertyOptional({
-    description: 'Profile image details',
-    type: ImageDto,
+    example: '/uploads/profile/173451234.png',
+    description: 'Local profile image URL',
   })
   @IsOptional()
-  @ValidateNested()
-  @Type(() => ImageDto)
-  profileImage?: ImageDto;
+  @IsString()
+  profileImage?: string;
 }

@@ -44,11 +44,7 @@ export class PostController {
     summary: 'Create a new post',
     description: 'Create an image, video, text, or carousel post with optional location and tagged users',
   })
-  @ApiResponse({
-    status: 201,
-    description: 'Post created successfully',
-    type: PostResponseDto,
-  })
+  // @ApiResponse removed
   async createPost(@Request() req, @Body() createPostDto: CreatePostDto) {
     return this.postService.createPost(req.user.userId, createPostDto);
   }
@@ -59,11 +55,7 @@ export class PostController {
     summary: 'Get posts feed',
     description: 'Get paginated posts with optional filtering by hashtag, user, or post type',
   })
-  @ApiResponse({
-    status: 200,
-    description: 'Posts retrieved successfully',
-    type: PostsListResponseDto,
-  })
+  // @ApiResponse removed
   async getPosts(@Query() queryDto: GetPostsQueryDto) {
     return this.postService.getPosts(queryDto);
   }
@@ -74,11 +66,7 @@ export class PostController {
     summary: 'Get my posts',
     description: 'Get all posts created by the authenticated user',
   })
-  @ApiResponse({
-    status: 200,
-    description: 'User posts retrieved successfully',
-    type: PostsListResponseDto,
-  })
+  // @ApiResponse removed
   async getMyPosts(@Request() req, @Query() queryDto: GetPostsQueryDto) {
     return this.postService.getUserPosts(req.user.userId, queryDto);
   }
@@ -92,13 +80,8 @@ export class PostController {
   @ApiParam({
     name: 'userId',
     description: 'User ID',
-    example: '507f1f77bcf86cd799439011',
   })
-  @ApiResponse({
-    status: 200,
-    description: 'User posts retrieved successfully',
-    type: PostsListResponseDto,
-  })
+  // @ApiResponse removed
   async getUserPosts(
     @Param('userId') userId: string,
     @Query() queryDto: GetPostsQueryDto,
@@ -115,13 +98,8 @@ export class PostController {
   @ApiParam({
     name: 'hashtag',
     description: 'Hashtag without # symbol',
-    example: 'nature',
   })
-  @ApiResponse({
-    status: 200,
-    description: 'Posts with hashtag retrieved successfully',
-    type: PostsListResponseDto,
-  })
+  // @ApiResponse removed
   async getPostsByHashtag(
     @Param('hashtag') hashtag: string,
     @Query() queryDto: GetPostsQueryDto,
@@ -138,13 +116,8 @@ export class PostController {
   @ApiParam({
     name: 'postId',
     description: 'Post ID',
-    example: '507f1f77bcf86cd799439011',
   })
-  @ApiResponse({
-    status: 200,
-    description: 'Post retrieved successfully',
-    type: PostResponseDto,
-  })
+  // @ApiResponse removed
   async getPostById(@Param('postId') postId: string) {
     return this.postService.getPostById(postId);
   }
@@ -158,13 +131,8 @@ export class PostController {
   @ApiParam({
     name: 'postId',
     description: 'Post ID',
-    example: '507f1f77bcf86cd799439011',
   })
-  @ApiResponse({
-    status: 200,
-    description: 'Post updated successfully',
-    type: MessageResponseDto,
-  })
+  // @ApiResponse removed
   async updatePost(
     @Request() req,
     @Param('postId') postId: string,
@@ -182,13 +150,8 @@ export class PostController {
   @ApiParam({
     name: 'postId',
     description: 'Post ID',
-    example: '507f1f77bcf86cd799439011',
   })
-  @ApiResponse({
-    status: 200,
-    description: 'Post deleted successfully',
-    type: MessageResponseDto,
-  })
+  // @ApiResponse removed
   async deletePost(@Request() req, @Param('postId') postId: string) {
     return this.postService.deletePost(req.user.userId, postId);
   }

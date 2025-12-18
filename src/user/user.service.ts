@@ -1,4 +1,4 @@
-// User Service
+
 import {
   Injectable,
   NotFoundException,
@@ -14,6 +14,41 @@ import { UserProfileResponseDto } from './dto/user-response.dto';
 @Injectable()
 export class UserService {
   constructor(@InjectModel(User.name) private userModel: Model<User>) {}
+
+  async getPublicProfile(userId: string): Promise<{ data: { status: boolean; message: string; userId?: string; username?: string; name?: string; bio?: string; profileImage?: any; isVerified?: boolean; isProfileComplete?: boolean; isDemoUser?: boolean; createdAt?: any; } }> {
+    try {
+      const user = await this.userModel.findOne({ _id: userId, isDeleted: false });
+
+      if (!user) {
+        throw new NotFoundException('User not found');
+      }
+
+      // Only return public fields
+      return {
+        data: {
+          status: true,
+          message: 'Public profile retrieved successfully',
+          userId: user._id.toString(),
+          username: user.username,
+          name: user.name,
+          bio: user.bio,
+          profileImage: user.profileImage,
+
+          isVerified: user.isVerified,
+          isProfileComplete: user.isProfileComplete,
+          isDemoUser: user.isDemoUser,
+          createdAt: (user as any).createdAt,
+        },
+      };
+    } catch (error) {
+      return {
+        data: {
+          status: false,
+          message: error.message,
+        },
+      };
+    }
+  }
 
   async getProfile(userId: string): Promise<{ data: { status: boolean; message: string; userId?: string; countryCode?: string; phone?: string; email?: string; username?: string; name?: string; bio?: string; profileImage?: any; referralCode?: string; referredBy?: string; isVerified?: boolean; isProfileComplete?: boolean; isDemoUser?: boolean; createdAt?: any; updatedAt?: any } }> {
     try {
@@ -39,6 +74,7 @@ export class UserService {
           name: user.name,
           bio: user.bio,
           profileImage: user.profileImage,
+
           referralCode: user.referralCode,
           referredBy: user.referredBy,
           isVerified: user.isVerified,
@@ -117,7 +153,7 @@ export class UserService {
           username: updatedUser.username,
           name: updatedUser.name,
           bio: updatedUser.bio,
-          profileImage: updatedUser.profileImage,
+
           referralCode: updatedUser.referralCode,
           referredBy: updatedUser.referredBy,
           isVerified: updatedUser.isVerified,

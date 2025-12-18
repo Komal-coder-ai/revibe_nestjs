@@ -66,6 +66,12 @@ export class PostService {
           commentsDisabled: post.commentsDisabled,
           likesHidden: post.likesHidden,
           createdAt: post.createdAt,
+          user: {
+            userId: userId,
+            username: '',
+            name: '',
+            profileImage: undefined,
+          },
         },
       };
     } catch (error) {
@@ -73,6 +79,12 @@ export class PostService {
         data: {
           status: false,
           message: error.message,
+          user: {
+            userId: userId || '',
+            username: '',
+            name: '',
+            profileImage: undefined,
+          },
         },
       };
     }
@@ -108,34 +120,70 @@ export class PostService {
       const total = await this.postModel.countDocuments(filter);
 
       // Get posts with pagination
+
       const posts = await this.postModel
         .find(filter)
+        .populate('userId', 'username name profileImage')
         .sort(sort)
         .skip((page - 1) * limit)
         .limit(limit)
         .lean();
 
-      const postsResponse = posts.map((post) => ({
-        status: true,
-        message: 'Post retrieved',
-        postId: post._id.toString(),
-        type: post.type,
-        caption: post.caption,
-        hashtags: post.hashtags,
-        media: post.media,
-        location: post.location,
-        taggedUsers: post.taggedUsers.map((id: Types.ObjectId) => id.toString()),
-        likesCount: post.likesCount,
-        commentsCount: post.commentsCount,
-        sharesCount: post.sharesCount,
-        viewsCount: post.viewsCount,
-        commentsDisabled: post.commentsDisabled,
-        likesHidden: post.likesHidden,
-        isEdited: post.isEdited,
-        editedAt: post.editedAt,
-        createdAt: post.createdAt,
-        updatedAt: post.updatedAt,
-      }));
+      const postsResponse = posts.map((post) => {
+        let user: any = {
+          userId: '',
+          username: '',
+          name: '',
+          profileImage: undefined,
+        };
+        if (
+          post.userId &&
+          typeof post.userId === 'object' &&
+          'username' in post.userId &&
+          'name' in post.userId &&
+          '_id' in post.userId
+        ) {
+          const u = post.userId as {
+            _id: any;
+            username?: string;
+            name?: string;
+            profileImage?: { imageUrl?: string; thumbUrl?: string };
+          };
+          user = {
+            userId: u._id?.toString?.() || '',
+            username: u.username || '',
+            name: u.name || '',
+            profileImage: u.profileImage
+              ? {
+                  imageUrl: u.profileImage.imageUrl || '',
+                  thumbUrl: u.profileImage.thumbUrl || '',
+                }
+              : undefined,
+          };
+        }
+        return {
+          status: true,
+          message: 'Post retrieved',
+          postId: post._id.toString(),
+          type: post.type,
+          caption: post.caption,
+          hashtags: post.hashtags,
+          media: post.media,
+          location: post.location,
+          taggedUsers: post.taggedUsers.map((id: Types.ObjectId) => id.toString()),
+          likesCount: post.likesCount,
+          commentsCount: post.commentsCount,
+          sharesCount: post.sharesCount,
+          viewsCount: post.viewsCount,
+          commentsDisabled: post.commentsDisabled,
+          likesHidden: post.likesHidden,
+          isEdited: post.isEdited,
+          editedAt: post.editedAt,
+          createdAt: post.createdAt,
+          updatedAt: post.updatedAt,
+          user,
+        };
+      });
 
       const totalPages = Math.ceil(total / limit);
 
@@ -171,10 +219,54 @@ export class PostService {
       const post = await this.postModel.findOne({
         _id: new Types.ObjectId(postId),
         isDeleted: false,
-      });
+      }).populate('userId', 'username name profileImage');
 
       if (!post) {
-        throw new NotFoundException('Post not found');
+        // Always return a valid user summary object
+        return {
+          data: {
+            status: false,
+            message: 'Post not found',
+            user: {
+              userId: '',
+              username: '',
+              name: '',
+              profileImage: undefined,
+            },
+          },
+        };
+      }
+
+      let user: any = {
+        userId: '',
+        username: '',
+        name: '',
+        profileImage: undefined,
+      };
+      if (
+        post.userId &&
+        typeof post.userId === 'object' &&
+        'username' in post.userId &&
+        'name' in post.userId &&
+        '_id' in post.userId
+      ) {
+        const u = post.userId as {
+          _id: any;
+          username?: string;
+          name?: string;
+          profileImage?: { imageUrl?: string; thumbUrl?: string };
+        };
+        user = {
+          userId: u._id?.toString?.() || '',
+          username: u.username || '',
+          name: u.name || '',
+          profileImage: u.profileImage
+            ? {
+                imageUrl: u.profileImage.imageUrl || '',
+                thumbUrl: u.profileImage.thumbUrl || '',
+              }
+            : undefined,
+        };
       }
 
       return {
@@ -198,6 +290,7 @@ export class PostService {
           editedAt: post.editedAt,
           createdAt: post.createdAt,
           updatedAt: post.updatedAt,
+          user,
         },
       };
     } catch (error) {
@@ -205,6 +298,12 @@ export class PostService {
         data: {
           status: false,
           message: error.message,
+          user: {
+            userId: '',
+            username: '',
+            name: '',
+            profileImage: undefined,
+          },
         },
       };
     }

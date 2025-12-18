@@ -33,26 +33,30 @@ export class User extends Document {
   @Prop({ default: null })
   bio?: string;
 
-  @Prop({
-    type: {
-      imageUrl: { type: String, default: '' },
-      thumbUrl: { type: String, trim: true, default: '' },
-      type: { type: String, trim: true, default: '' },
-      width: { type: String, trim: true, default: '' },
-      height: { type: String, trim: true, default: '' },
-      orientation: { type: String, trim: true, default: '' },
-      format: { type: String, trim: true, default: '' },
-    },
-  })
-  profileImage?: {
-    imageUrl: string;
-    thumbUrl: string;
-    type: string;
-    width: string;
-    height: string;
-    orientation: string;
-    format: string;
-  };
+  // @Prop({
+  //   type: {
+  //     imageUrl: { type: String, default: '' },
+  //     thumbUrl: { type: String, trim: true, default: '' },
+  //     type: { type: String, trim: true, default: '' },
+  //     width: { type: String, trim: true, default: '' },
+  //     height: { type: String, trim: true, default: '' },
+  //     orientation: { type: String, trim: true, default: '' },
+  //     format: { type: String, trim: true, default: '' },
+  //   },
+  // })
+  // profileImage?: {
+  //   imageUrl: string;
+  //   thumbUrl: string;
+  //   type: string;
+  //   width: string;
+  //   height: string;
+  //   orientation: string;
+  //   format: string;
+  // };
+
+  @Prop({ type: String, default: null })
+  profileImage: string;
+
 
   @Prop({ default: null })
   referralCode?: string;

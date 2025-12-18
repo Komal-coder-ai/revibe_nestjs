@@ -9,18 +9,24 @@ import {
   UseGuards,
   Request,
   Param,
+  ParseFilePipe,
 } from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
   ApiResponse,
   ApiBearerAuth,
+  ApiConsumes,
+  ApiBody,
 } from '@nestjs/swagger';
 import { AuthService } from './auth.service';
 import { SendOtpDto } from './dto/send-otp.dto';
 import { VerifyOtpDto } from './dto/verify-otp.dto';
 import { VerifyAadhaarDto } from './dto/verify-aadhaar.dto';
 import { CompleteProfileDto } from './dto/complete-profile.dto';
+import { UploadedFile, UseInterceptors } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { multerConfig } from '../common/multer.config';
 import { DemoLoginDto } from './dto/demo-login.dto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { LogoutDto } from './dto/logout.dto';
@@ -44,11 +50,7 @@ export class AuthController {
     description:
       'Send 4-digit OTP to mobile number for authentication. Creates user if not exists.',
   })
-  @ApiResponse({
-    status: 200,
-    description: 'OTP sent successfully',
-    type: SendOtpResponseDto,
-  })
+  // @ApiResponse removed
   async sendOtp(
     @Body() sendOtpDto: SendOtpDto,
     @Ip() ip: string,
@@ -63,11 +65,7 @@ export class AuthController {
     description:
       'Resend 4-digit OTP to existing user mobile number. User must exist.',
   })
-  @ApiResponse({
-    status: 200,
-    description: 'OTP resent successfully',
-    type: SendOtpResponseDto,
-  })
+  // @ApiResponse removed
   async resendOtp(
     @Body() sendOtpDto: SendOtpDto,
     @Ip() ip: string,
@@ -81,10 +79,7 @@ export class AuthController {
     summary: 'Step 2: Verify OTP',
     description: 'Verify the OTP sent to mobile number. Returns tokens directly if profile is already complete (returning user).',
   })
-  @ApiResponse({
-    status: 200,
-    description: 'OTP verified successfully. Returns tokens for returning users or next steps for new users.',
-  })
+  // @ApiResponse removed
   async verifyOtp(@Body() verifyOtpDto: VerifyOtpDto, @Ip() ip: string) {
     return this.authService.verifyOtp(verifyOtpDto, ip);
   }
@@ -95,31 +90,57 @@ export class AuthController {
     summary: 'Step 3: Verify Aadhaar number',
     description: 'Verify 12-digit Aadhaar number after OTP verification.',
   })
-  @ApiResponse({
-    status: 200,
-    description: 'Aadhaar verified successfully',
-  })
+  // @ApiResponse removed
   async verifyAadhaar(@Body() verifyAadhaarDto: VerifyAadhaarDto) {
     return this.authService.verifyAadhaar(verifyAadhaarDto);
   }
 
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth('accessToken')
   @Post('completeProfile')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({
-    summary: 'Step 4: Complete user profile',
-    description:
-      'Fill profile details including name, username, bio, email, referral code, and profile image.',
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: {
+        file: {
+          type: 'string',
+          format: 'binary',
+        },
+        countryCode: { type: 'string', example: '+91' },
+        phone: { type: 'string', example: '9876543210' },
+        name: { type: 'string', example: 'John Doe' },
+        username: { type: 'string', example: 'johndoe' },
+        bio: { type: 'string', example: 'I love music!' },
+        email: { type: 'string', example: 'john@example.com' },
+        referralCode: { type: 'string', example: 'REF123456' },
+      },
+    },
   })
-  @ApiResponse({
-    status: 200,
-    description: 'Profile completed successfully. Returns access and refresh tokens.',
-    type: LoginResponseDto,
-  })
+
+  @UseInterceptors(FileInterceptor('file', multerConfig))
   async completeProfile(
     @Body() completeProfileDto: CompleteProfileDto,
-    @Ip() ip: string,
+    @Request() req,
+
+    // @UploadedFile() file: Express.Multer.File,
+
+    @UploadedFile(
+      new ParseFilePipe({
+        fileIsRequired: false, // ✅ THIS FIXES IT
+      }),
+    )
+    file?: Express.Multer.File,
+    // @Ip() ip: string,
   ) {
-    return this.authService.completeProfile(completeProfileDto, ip);
+    if (file) {
+      // ✅ public URL (NOT file.path)
+      completeProfileDto.profileImage =
+        `/uploads/${file.filename}`;
+    }
+    let userId = req.user.userId;
+    return this.authService.completeProfile(completeProfileDto,userId);
   }
 
   @Post('demoLogin')
@@ -128,11 +149,7 @@ export class AuthController {
     summary: 'Login as demo user',
     description: 'Quick login as a demo user without authentication.',
   })
-  @ApiResponse({
-    status: 200,
-    description: 'Demo user logged in successfully',
-    type: LoginResponseDto,
-  })
+  // @ApiResponse removed
 
   async demoLogin(
     @Body() demoLoginDto: DemoLoginDto,
@@ -148,11 +165,7 @@ export class AuthController {
     description:
       'Get a new access token using refresh token. Implements token rotation.',
   })
-  @ApiResponse({
-    status: 200,
-    description: 'Tokens refreshed successfully',
-    type: TokensResponseDto,
-  })
+  // @ApiResponse removed
   async refreshToken(
     @Body() refreshTokenDto: RefreshTokenDto,
   ) {
@@ -165,11 +178,7 @@ export class AuthController {
     summary: 'Logout',
     description: 'Logout user (client should remove tokens).',
   })
-  @ApiResponse({
-    status: 200,
-    description: 'Logged out successfully',
-    type: MessageResponseDto,
-  })
+  // @ApiResponse removed
   async logout(@Request() req) {
     const userId = req.user?.userId;
     return this.authService.logout(userId);
