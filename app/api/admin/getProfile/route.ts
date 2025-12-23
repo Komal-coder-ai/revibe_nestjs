@@ -1,0 +1,68 @@
+import { NextRequest, NextResponse } from 'next/server';
+import Admin from '../../../../models/Admin';
+import { connectToDB } from '../../../../lib/mongoose';
+
+export const swaggerDoc = {
+  paths: {
+    "/api/admin/getProfile": {
+      get: {
+        tags: ["Admin"],
+        summary: "Get admin profile",
+        responses: {
+          200: {
+            description: "Admin profile fetched successfully",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    data: {
+                      type: "object",
+                      properties: {
+                        status: { type: "string" },
+                        message: { type: "string" },
+                        admin: {
+                          type: "object",
+                          properties: {
+                            _id: { type: "string" },
+                            username: { type: "string" },
+                            email: { type: "string" },
+                            role: { type: "string" },
+                            isActive: { type: "boolean" }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          404: { description: "Admin not found" }
+        }
+      }
+    }
+  }
+};
+
+export async function GET(req: NextRequest) {
+  await connectToDB();
+  // For demo, get first admin
+  const admin = await Admin.findOne();
+  if (!admin) {
+    return NextResponse.json({ data: { status: 'fail', message: 'Admin not found' } }, { status: 404 });
+  }
+  return NextResponse.json({
+    data: {
+      status: 'success',
+      message: 'Admin profile fetched successfully',
+      admin: {
+        _id: admin._id,
+        username: admin.username,
+        email: admin.email,
+        role: admin.role,
+        isActive: admin.isActive
+      }
+    }
+  });
+}
