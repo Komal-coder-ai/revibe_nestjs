@@ -1,4 +1,5 @@
-import { swagger as postFeedSwagger } from '../../post/feed/route';
+import { swagger as cloudinaryUploadSwagger } from '../../cloudinary/upload/route';
+import { swagger as cloudinaryDeleteSwagger } from '../../cloudinary/delete/route';
 import { swagger as postCreateSwagger } from '../../post/create/route';
 import { swagger as postEditSwagger } from '../../post/edit/route';
 import { swagger as postDeleteSwagger } from '../../post/delete/route';
@@ -26,6 +27,7 @@ import { swagger as followersSwagger } from '../../follow/followers/route';
 import { swagger as followCountsSwagger } from '../../follow/counts/route';
 import { swagger as followBlockedSwagger } from '../../follow/blocked/route';
 import { swagger as followingSwagger } from '../../follow/following/route';
+import { swagger as postVoteSwagger } from '../../post/vote/route';
 
 function mergeSpecs(specs: any[]) {
   const base = {
@@ -80,7 +82,9 @@ export async function GET() {
     postEditSwagger,
     postDeleteSwagger,
     postListSwagger,
-    postFeedSwagger,
+    postVoteSwagger,
+    cloudinaryUploadSwagger,
+    cloudinaryDeleteSwagger,
   ];
   const merged = mergeSpecs(specs);
   return NextResponse.json(merged);

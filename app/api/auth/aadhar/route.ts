@@ -33,10 +33,9 @@ export const swagger = {
   components: {
     securitySchemes: {
       // bearerAuth removed
-        type: "http",
-        scheme: "bearer",
-        bearerFormat: "JWT"
-      }
+      type: "http",
+      scheme: "bearer",
+      bearerFormat: "JWT"
     },
     schemas: {
       Aadhar: {
@@ -63,6 +62,7 @@ export const swagger = {
       }
     }
   }
+}
 
 import { NextResponse } from 'next/server';
 import { connectToDB } from '../../../../lib/mongoose';
@@ -70,31 +70,37 @@ import User from '../../../../models/User';
 import { aadharSchema } from '../validator/schemas';
 
 export async function POST(req: Request) {
-  await connectToDB();
-  const body = await req.json();
-  const parse = aadharSchema.safeParse(body);
-  if (!parse.success) return NextResponse.json({ data: { status: false, message: 'Validation error', errors: parse.error.errors } }, { status: 400 });
-  const { userId, aadhar } = parse.data;
+  try {
+    await connectToDB();
+    const body = await req.json();
+    const parse = aadharSchema.safeParse(body);
+    if (!parse.success) return NextResponse.json({ data: { status: false, message: 'Validation error', errors: parse.error.errors } }, { status: 400 });
+    const { userId, aadhar } = parse.data;
 
-  // Check if aadhar is already used by another user
-  const existing = await User.findOne({ aadhar, _id: { $ne: userId } });
-  if (existing) {
-    return NextResponse.json({ data: { status: false, message: 'Aadhar already in use' } }, { status: 400 });
-  }
-
-  const user = await User.findByIdAndUpdate(userId, { aadhar }, { new: true });
-  if (!user) return NextResponse.json({ data: { status: false, message: 'User not found' } }, { status: 404 });
-
-  // Only return aadharEntered and profileCompleted
-  const aadharEntered = Boolean(user.aadhar && user.aadhar.length > 0);
-  const profileCompleted = Boolean(user.username && user.email && user.bio && user.profileImage);
-  return NextResponse.json({
-    data: {
-      status: true,
-      message: 'Aadhar saved',
-      userId: user._id,
-      aadharEntered,
-      profileCompleted
+    // Check if aadhar is already used by another user
+    const existing = await User.findOne({ aadhar, _id: { $ne: userId } });
+    if (existing) {
+      return NextResponse.json({ data: { status: false, message: 'Aadhar already in use' } }, { status: 400 });
     }
-  });
+
+    const user = await User.findByIdAndUpdate(userId, { aadhar }, { new: true });
+    if (!user) return NextResponse.json({ data: { status: false, message: 'User not found' } }, { status: 404 });
+
+    // Only return aadharEntered and profileCompleted
+    const aadharEntered = Boolean(user.aadhar && user.aadhar.length > 0);
+    const profileCompleted = Boolean(user.username && user.email && user.bio && user.profileImage);
+    return NextResponse.json({
+      data: {
+        status: true,
+        message: 'Aadhar saved',
+        userId: user._id,
+        aadharEntered,
+        profileCompleted
+      }
+    });
+  } catch (error) {
+    console.log('Error in save Aadhar:', error);
+    const message = (error instanceof Error) ? error.message : 'Internal server error';
+    return NextResponse.json({ data: { status: false, message } }, { status: 500 });
+  }
 }

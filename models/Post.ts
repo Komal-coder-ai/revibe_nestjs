@@ -1,4 +1,3 @@
-
 import mongoose, { Schema } from 'mongoose';
 
 const PostSchema = new Schema(
@@ -28,9 +27,14 @@ const PostSchema = new Schema(
     pollVoters: [{ type: Schema.Types.ObjectId, ref: 'User' }],
     media: [
       {
-        url: { type: String },
-        type: { type: String, enum: ['image', 'video'] },
-        _id: false
+        imageUrl: { type: String, default: '' },
+        thumbUrl: { type: String, trim: true, default: '' },
+        type: { type: String, trim: true, default: '' },
+        width: { type: String, trim: true, default: '' },
+        height: { type: String, trim: true, default: '' },
+        orientation: { type: String, trim: true, default: '' },
+        format: { type: String, trim: true, default: '' },
+        // _id: false // keep _id for media if you want to reference/delete individually
       }
     ],
     text: { type: String, default: '' },

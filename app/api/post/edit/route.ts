@@ -17,8 +17,15 @@ export const swagger = {
                 location: "Everywhere",
                 taggedUsers: ["<user_id>"],
                 media: [
-                  { url: "https://example.com/image2.jpg", type: "image" },
-                  { url: "https://example.com/video2.mp4", type: "video" }
+                  {
+                    imageUrl: "https://example.com/image2.jpg",
+                    thumbUrl: "https://example.com/thumb2.jpg",
+                    type: "image/jpeg",
+                    width: "1000",
+                    height: "800",
+                    orientation: "landscape",
+                    format: "jpeg"
+                  }
                 ],
                 options: [
                   { text: "Stories" },
@@ -54,8 +61,13 @@ export const swagger = {
             items: {
               type: "object",
               properties: {
-                url: { type: "string" },
-                type: { type: "string", enum: ["image", "video"] }
+                imageUrl: { type: "string" },
+                thumbUrl: { type: "string" },
+                type: { type: "string" },
+                width: { type: "string" },
+                height: { type: "string" },
+                orientation: { type: "string" },
+                format: { type: "string" }
               }
             }
           },
@@ -96,24 +108,30 @@ import { extractHashtags } from '../../../../lib/hashtag';
 
 // PATCH /api/post/edit - Edit a post
 export async function PATCH(req: NextRequest) {
-  await connectToDB();
-  const body = await req.json();
-  const parse = updatePostSchema.safeParse(body);
-  if (!parse.success) {
-    return NextResponse.json({ data: { status: false, message: 'Validation error', errors: parse.error.errors } }, { status: 400 });
+  try {
+    await connectToDB();
+    const body = await req.json();
+    const parse = updatePostSchema.safeParse(body);
+    if (!parse.success) {
+      return NextResponse.json({ data: { status: false, message: 'Validation error', errors: parse.error.errors } }, { status: 400 });
+    }
+    const { postId, text, caption, location, hashtags, taggedUsers, media } = parse.data;
+    const update: any = {};
+    if (typeof text === 'string') update.text = text;
+    if (typeof caption === 'string') update.caption = caption;
+    if (typeof location === 'string') update.location = location;
+    if (Array.isArray(taggedUsers)) update.taggedUsers = taggedUsers;
+    if (Array.isArray(media)) update.media = media;
+    // Always re-extract hashtags if text/caption/hashtags are updated
+    if (typeof text === 'string' || typeof caption === 'string' || Array.isArray(hashtags)) {
+      update.hashtags = hashtags || extractHashtags(((text || '') + ' ' + (caption || '')));
+    }
+    const post = await Post.findByIdAndUpdate(postId, update, { new: true });
+    if (!post) return NextResponse.json({ data: { status: false, message: 'Post not found' } }, { status: 404 });
+    return NextResponse.json({ data: { status: true, message: 'Post updated', post } });
+  } catch (error) {
+    console.error('Error updating post:', error);
+    const message = (error instanceof Error) ? error.message : 'Internal server error';
+    return NextResponse.json({ data: { status: false, message } }, { status: 500 });
   }
-  const { postId, text, caption, location, hashtags, taggedUsers, media } = parse.data;
-  const update: any = {};
-  if (typeof text === 'string') update.text = text;
-  if (typeof caption === 'string') update.caption = caption;
-  if (typeof location === 'string') update.location = location;
-  if (Array.isArray(taggedUsers)) update.taggedUsers = taggedUsers;
-  if (Array.isArray(media)) update.media = media;
-  // Always re-extract hashtags if text/caption/hashtags are updated
-  if (typeof text === 'string' || typeof caption === 'string' || Array.isArray(hashtags)) {
-    update.hashtags = hashtags || extractHashtags(((text || '') + ' ' + (caption || '')));
-  }
-  const post = await Post.findByIdAndUpdate(postId, update, { new: true });
-  if (!post) return NextResponse.json({ data: { status: false, message: 'Post not found' } }, { status: 404 });
-  return NextResponse.json({ data: { status: true, message: 'Post updated', post } });
 }

@@ -6,6 +6,7 @@ import User from '../../../../models/User';
 import { followActionSchema } from '../validator/schemas';
 
 export async function POST(req: NextRequest) {
+  try {
     // JWT is disabled, get userId from request body
     await connectToDB();
     const body = await req.json();
@@ -75,6 +76,11 @@ export async function POST(req: NextRequest) {
           message: status === 'pending' ? 'Follow request sent' : 'Followed'
         }
       });
+  } catch (error) {
+    console.log('Error in follow/unfollow:', error);
+    const message = (error instanceof Error) ? error.message : 'Internal server error';
+    return NextResponse.json({ data: { status: false, message } }, { status: 500 });
+  }
 }
 
 // Swagger documentation for this endpoint

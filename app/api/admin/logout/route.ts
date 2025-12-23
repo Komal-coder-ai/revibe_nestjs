@@ -50,17 +50,23 @@ export const swaggerDoc = {
 };
 
 export async function POST(req: NextRequest) {
-  await connectToDB();
-  const { adminId } = await req.json();
-  const admin = await Admin.findById(adminId);
-  if (!admin) {
-    return NextResponse.json({ data: { status: 'fail', message: 'Admin not found' } }, { status: 404 });
-  }
-  // For demo, just return success (no session/token storage)
-  return NextResponse.json({
-    data: {
-      status: 'success',
-      message: 'Admin logged out successfully'
+  try {
+    await connectToDB();
+    const { adminId } = await req.json();
+    const admin = await Admin.findById(adminId);
+    if (!admin) {
+      return NextResponse.json({ data: { status: 'fail', message: 'Admin not found' } }, { status: 404 });
     }
-  });
+    // For demo, just return success (no session/token storage)
+    return NextResponse.json({
+      data: {
+        status: 'success',
+        message: 'Admin logged out successfully'
+      }
+    });
+  } catch (error) {
+    console.log('Error in admin logout:', error);
+    const message = (error instanceof Error) ? error.message : 'Internal server error';
+    return NextResponse.json({ data: { status: false, message } }, { status: 500 });
+  }
 }

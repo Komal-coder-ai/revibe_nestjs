@@ -46,23 +46,29 @@ export const swaggerDoc = {
 };
 
 export async function GET(req: NextRequest) {
-  await connectToDB();
-  // For demo, get first admin
-  const admin = await Admin.findOne();
-  if (!admin) {
-    return NextResponse.json({ data: { status: 'fail', message: 'Admin not found' } }, { status: 404 });
-  }
-  return NextResponse.json({
-    data: {
-      status: 'success',
-      message: 'Admin profile fetched successfully',
-      admin: {
-        _id: admin._id,
-        username: admin.username,
-        email: admin.email,
-        role: admin.role,
-        isActive: admin.isActive
-      }
+  try {
+    await connectToDB();
+    // For demo, get first admin
+    const admin = await Admin.findOne();
+    if (!admin) {
+      return NextResponse.json({ data: { status: 'fail', message: 'Admin not found' } }, { status: 404 });
     }
-  });
+    return NextResponse.json({
+      data: {
+        status: 'success',
+        message: 'Admin profile fetched successfully',
+        admin: {
+          _id: admin._id,
+          username: admin.username,
+          email: admin.email,
+          role: admin.role,
+          isActive: admin.isActive
+        }
+      }
+    });
+  } catch (error) {
+    console.log('Error in get admin profile:', error);
+    const message = (error instanceof Error) ? error.message : 'Internal server error';
+    return NextResponse.json({ data: { status: false, message } }, { status: 500 });
+  }
 }

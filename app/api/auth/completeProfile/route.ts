@@ -20,9 +20,19 @@ export const swagger = {
                 username: "john",
                 email: "john@example.com",
                 bio: "Hello!",
-                mobile: "9876543210",           
-                countryCode: "+91",              
-                profileImage: "url",
+                mobile: "9039418742",
+                countryCode: "+91",
+                profileImage: [
+                  {
+                    imageUrl: "url",
+                    thumbUrl: "thumb_url",
+                    type: "image/jpeg",
+                    width: "1000",
+                    height: "800",
+                    orientation: "landscape",
+                    format: "jpeg"
+                  }
+                ],
                 referralCode: "REF12345"
               }
             }
@@ -49,9 +59,23 @@ export const swagger = {
           username: { type: "string" },
           email: { type: "string", format: "email" },
           bio: { type: "string" },
-          mobile: { type: "string" },         
-          countryCode: { type: "string" } ,
-          profileImage: { type: "string" },
+          mobile: { type: "string" },
+          countryCode: { type: "string" },
+          profileImage: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                imageUrl: { type: "string" },
+                thumbUrl: { type: "string" },
+                type: { type: "string" },
+                width: { type: "string" },
+                height: { type: "string" },
+                orientation: { type: "string" },
+                format: { type: "string" }
+              }
+            }
+          },
           referralCode: { type: "string" }
         },
         required: ["userId"]
@@ -80,50 +104,72 @@ import User from '../../../../models/User';
 import { completeProfileSchema } from '../validator/schemas';
 
 export async function POST(req: Request) {
-  await connectToDB();
-  const body = await req.json();
-  const parse = completeProfileSchema.safeParse(body);
-  if (!parse.success) return NextResponse.json({ data: { status: false, message: 'Validation error', errors: parse.error.errors } }, { status: 400 });
-  const { userId, name, username, email, bio, profileImage, mobile, countryCode, referralCode } = parse.data;
+  try {
+    await connectToDB();
+    const body = await req.json();
+    const parse = completeProfileSchema.safeParse(body);
+    if (!parse.success) return NextResponse.json({ data: { status: false, message: 'Validation error', errors: parse.error.errors } }, { status: 400 });
+    const { userId, name, username, email, bio, profileImage, mobile, countryCode, referralCode } = parse.data;
 
-  // Validate referralCode if provided
-  let referredBy = null;
-  if (referralCode) {
-    // Find user with this referralCode
-    const referrer = await User.findOne({ referralCode });
-    if (!referrer) {
-      return NextResponse.json({ data: { status: false, message: 'Invalid referral code' } }, { status: 400 });
+    // Validate referralCode if provided
+    let referredBy = null;
+    if (referralCode) {
+      // Find user with this referralCode
+      const referrer = await User.findOne({ referralCode });
+      if (!referrer) {
+        return NextResponse.json({ data: { status: false, message: 'Invalid referral code' } }, { status: 400 });
+      }
+      referredBy = referrer._id;
     }
-    referredBy = referrer._id;
-  }
 
-  // Check for unique username if provided
-  if (username) {
-    const existing = await User.findOne({ username, _id: { $ne: userId } });
-    if (existing) {
-      return NextResponse.json({ data: { status: false, message: 'Username already taken' } }, { status: 409 });
+    // Check for unique username if provided
+    if (username) {
+      const existing = await User.findOne({ username, _id: { $ne: userId } });
+      if (existing) {
+        return NextResponse.json({ data: { status: false, message: 'Username already taken' } }, { status: 409 });
+      }
     }
+
+    const update: any = {};
+    if (name) update.name = name;
+    if (username) update.username = username;
+    if (email) update.email = email;
+    if (bio) update.bio = bio;
+    if (profileImage) {
+      if (typeof profileImage === 'string') {
+        try {
+          update.profileImage = JSON.parse(profileImage);
+        } catch {
+          update.profileImage = [];
+        }
+      } else {
+        update.profileImage = profileImage;
+      }
+    }
+    if (mobile) update.mobile = mobile;
+    if (countryCode) update.countryCode = countryCode;
+    if (referralCode) update.referralCode = referralCode;
+    if (referredBy) update.referredBy = referredBy;
+
+    const user = await User.findByIdAndUpdate(userId, update, { new: true });
+    if (!user) return NextResponse.json({ data: { status: false, message: 'User not found' } }, { status: 404 });
+
+    const aadharEntered = Boolean(user.aadhar && user.aadhar.length > 0);
+    const profileCompleted = Boolean(user.username && user.email && user.bio && user.profileImage && user.profileImage.length > 0);
+    return NextResponse.json({
+      data: {
+        status: true,
+        message: 'Profile completed successfully',
+        userId: user._id?.toString?.() ?? user._id,
+        aadharEntered,
+        profileCompleted,
+        
+      }
+    });
+  } catch (error) {
+    console.log('Error in complete profile:', error);
+    const message = (error instanceof Error) ? error.message : 'Internal server error';
+    return NextResponse.json({ data: { status: false, message } }, { status: 500 });
+
   }
-
-  const update: any = {};
-  if (name) update.name = name;
-  if (username) update.username = username;
-  if (email) update.email = email;
-  if (bio) update.bio = bio;
-  if (profileImage) update.profileImage = profileImage;
-  if (mobile) update.mobile = mobile;
-  if (countryCode) update.countryCode = countryCode;
-  if (referralCode) update.referralCode = referralCode;
-  if (referredBy) update.referredBy = referredBy;
-
-  const user = await User.findByIdAndUpdate(userId, update, { new: true });
-  if (!user) return NextResponse.json({ data: { status: false, message: 'User not found' } }, { status: 404 });
-
-  const aadharEntered = Boolean(user.aadhar && user.aadhar.length > 0);
-  const profileCompleted = Boolean(user.username && user.email && user.bio && user.profileImage);
-  return NextResponse.json({
-    userId: user._id?.toString?.() ?? user._id,
-    aadharEntered,
-    profileCompleted
-  });
 }

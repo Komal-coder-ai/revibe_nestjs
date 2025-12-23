@@ -52,18 +52,24 @@ export const swaggerDoc = {
 };
 
 export async function POST(req: NextRequest) {
-  await connectToDB();
-  const { adminId } = await req.json();
-  const admin = await Admin.findById(adminId);
-  if (!admin) {
-    return NextResponse.json({ data: { status: 'fail', message: 'Admin not found' } }, { status: 404 });
-  }
-  const accessToken = jwt.sign({ adminId: admin._id, role: admin.role }, process.env.JWT_SECRET!, { expiresIn: '2h' });
-  return NextResponse.json({
-    data: {
-      status: 'success',
-      message: 'Token refreshed successfully',
-      accessToken
+  try {
+    await connectToDB();
+    const { adminId } = await req.json();
+    const admin = await Admin.findById(adminId);
+    if (!admin) {
+      return NextResponse.json({ data: { status: 'fail', message: 'Admin not found' } }, { status: 404 });
     }
-  });
+    const accessToken = jwt.sign({ adminId: admin._id, role: admin.role }, process.env.JWT_SECRET!, { expiresIn: '2h' });
+    return NextResponse.json({
+      data: {
+        status: 'success',
+        message: 'Token refreshed successfully',
+        accessToken
+      }
+    });
+  } catch (error) {
+    console.log('Error in admin refresh:', error);
+    const message = (error instanceof Error) ? error.message : 'Internal server error';
+    return NextResponse.json({ data: { status: false, message } }, { status: 500 });
+  }
 }

@@ -47,27 +47,40 @@ import { verify } from 'jsonwebtoken';
 import User from '../../../../models/User';
 
 export async function POST(req: Request) {
-  await connectToDB();
-  const body = await req.json();
-  const { accessToken } = body as { accessToken?: string };
-  if (!accessToken) {
-    return NextResponse.json({ data: { status: false, message: 'accessToken required' } }, { status: 400 });
-  }
-
-  let userId;
   try {
-    const decoded = verify(accessToken, process.env.JWT_SECRET!);
-    // @ts-ignore
-    userId = decoded.userId || decoded.sub;
-  } catch (err) {
-    return NextResponse.json({ data: { status: false, message: 'Invalid accessToken' } }, { status: 401 });
-  }
+    await connectToDB();
+    const body = await req.json();
+    const { accessToken } = body as { accessToken?: string };
+    if (!accessToken) {
+      return NextResponse.json({
+        data: {
+          status: false,
+          message: 'accessToken required'
+        }
+      },
+        { status: 400 });
+    }
 
-  // Find user by userId and clear refreshToken
-  const user = await User.findById(userId);
-  if (user) {
-    user.refreshToken = '';
-    await user.save();
+    // let userId;
+    // try {
+    //   const decoded = verify(accessToken, process.env.JWT_SECRET!);
+
+    //   userId = decoded.userId || decoded.sub;
+    // } catch (err) {
+    //   return NextResponse.json({ data: { status: false, message: 'Invalid accessToken' } }, { status: 401 });
+    // }
+
+    // Find user by userId and clear refreshToken
+    // const user = await User.findById(userId);
+    // if (user) {
+    //   user.refreshToken = '';
+    //   await user.save();
+    // }
+
+    return NextResponse.json({ data: { status: true, message: 'Logged out' } });
+  } catch (error) {
+    console.log('Error in logout:', error);
+    const message = (error instanceof Error) ? error.message : 'Internal server error';
+    return NextResponse.json({ data: { status: false, message } }, { status: 500 });
   }
-  return NextResponse.json({ data: { status: true, message: 'Logged out' } });
 }

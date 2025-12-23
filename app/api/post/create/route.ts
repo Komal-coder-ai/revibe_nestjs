@@ -17,8 +17,15 @@ export const swagger = {
                 location: "Online",
                 taggedUsers: ["<user_id>"],
                 media: [
-                  { url: "https://example.com/image.jpg", type: "image" },
-                  { url: "https://example.com/video.mp4", type: "video" }
+                  {
+                    imageUrl: "https://example.com/image.jpg",
+                    thumbUrl: "https://example.com/thumb.jpg",
+                    type: "image/jpeg",
+                    width: "1000",
+                    height: "800",
+                    orientation: "landscape",
+                    format: "jpeg"
+                  }
                 ],
                 // For poll/quiz
                 options: [
@@ -52,8 +59,13 @@ export const swagger = {
             items: {
               type: "object",
               properties: {
-                url: { type: "string" },
-                type: { type: "string", enum: ["image", "video"] }
+                imageUrl: { type: "string" },
+                thumbUrl: { type: "string" },
+                type: { type: "string" },
+                width: { type: "string" },
+                height: { type: "string" },
+                orientation: { type: "string" },
+                format: { type: "string" }
               }
             }
           },
@@ -98,23 +110,32 @@ import { extractHashtags } from '../../../../lib/hashtag';
 
 // POST /api/post/create - Create a new post
 export async function POST(req: NextRequest) {
-  await connectToDB();
-  const body = await req.json();
-  const parse = createPostSchema.safeParse(body);
-  if (!parse.success) {
-    return NextResponse.json({ data: { status: false, message: 'Validation error', errors: parse.error.errors } }, { status: 400 });
+  try {
+    await connectToDB();
+    const body = await req.json();
+    const parse = createPostSchema.safeParse(body);
+    if (!parse.success) {
+      return NextResponse.json({ data: { status: false, message: 'Validation error', errors: parse.error.errors } }, { status: 400 });
+    }
+    const { userId, type, media, text, caption, location, taggedUsers, options, correctOption } = parse.data;
+    const hashtags = extractHashtags((text || '') + ' ' + (caption || ''));
+    const post = await Post.create({
+      user: userId,
+      type,
+      media: media || [],
+      text: text || '',
+      caption: caption || '',
+      location: location || '',
+      hashtags,
+      taggedUsers: taggedUsers || [],
+      options: options || [],
+      correctOption: correctOption ?? undefined,
+      pollResults: [],
+    });
+    return NextResponse.json({ data: { status: true, message: 'Post created', post } });
+  } catch (error) {
+    console.error('Error creating post:', error);
+    const message = (error instanceof Error) ? error.message : 'Internal server error';
+    return NextResponse.json({ data: { status: false, message } }, { status: 500 });
   }
-  const { userId, type, media, text, caption, location, taggedUsers } = parse.data;
-  const hashtags = extractHashtags((text || '') + ' ' + (caption || ''));
-  const post = await Post.create({
-    user: userId,
-    type,
-    media: media || [],
-    text: text || '',
-    caption: caption || '',
-    location: location || '',
-    hashtags,
-    taggedUsers: taggedUsers || [],
-  });
-  return NextResponse.json({ data: { status: true, message: 'Post created', post } });
 }

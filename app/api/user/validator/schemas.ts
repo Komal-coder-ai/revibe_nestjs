@@ -10,3 +10,4 @@ export const updateUserProfileSchema = z.object({
   bio: z.string().optional(),
   profileImage: z.string().optional(),
 });
+

@@ -23,7 +23,17 @@ export const swagger = {
                 username: "john",
                 email: "john@example.com",
                 bio: "Hello!",
-                profileImage: "url"
+                profileImage: [
+                  {
+                    imageUrl: "url",
+                    thumbUrl: "thumb_url",
+                    type: "image/jpeg",
+                    width: "1000",
+                    height: "800",
+                    orientation: "landscape",
+                    format: "jpeg"
+                  }
+                ]
               }
             }
           }
@@ -54,7 +64,21 @@ export const swagger = {
           username: { type: "string" },
           email: { type: "string", format: "email" },
           bio: { type: "string" },
-          profileImage: { type: "string" }
+          profileImage: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                imageUrl: { type: "string" },
+                thumbUrl: { type: "string" },
+                type: { type: "string" },
+                width: { type: "string" },
+                height: { type: "string" },
+                orientation: { type: "string" },
+                format: { type: "string" }
+              }
+            }
+          }
         },
         required: ["userId"]
       },
@@ -84,41 +108,52 @@ import { updateUserProfileSchema } from '../validator/schemas';
 
 // PATCH /api/user/updateProfile
 export async function PATCH(req: Request) {
-  // JWT and authorization header removed: public access
-  await connectToDB();
-  const body = await req.json();
+  try {
+    // JWT and authorization header removed: public access
+    await connectToDB();
+    const body = await req.json();
 
-  const { userId, name, mobile, countryCode, username, email, bio, profileImage } = body;
-  if (!userId) return NextResponse.json({ data: { status: false, message: 'userId required' } }, { status: 400 });
+    const { userId, name, mobile, countryCode, username, email, bio, profileImage } = body;
+    if (!userId) return NextResponse.json({ data: { status: false, message: 'userId required' } }, { status: 400 });
 
-  // Check for unique username if provided
-  if (username) {
-    const existing = await User.findOne({ username, _id: { $ne: userId } });
-    if (existing) {
-      return NextResponse.json({ data: { status: false, message: 'Username already taken' } }, { status: 409 });
+    // Check for unique username if provided
+    if (username) {
+      const existing = await User.findOne({ username, _id: { $ne: userId } });
+      if (existing) {
+        return NextResponse.json({ data: { status: false, message: 'Username already taken' } }, { status: 409 });
+      }
     }
-  }
 
-  const update: any = {};
-  if (name) update.name = name;
-  if (mobile) update.mobile = mobile;
-  if (countryCode) update.countryCode = countryCode;
-  if (username) update.username = username;
-  if (email) update.email = email;
-  if (bio) update.bio = bio;
-  if (profileImage) update.profileImage = profileImage;
+    const update: any = {};
+    if (name) update.name = name;
+    if (mobile) update.mobile = mobile;
+    if (countryCode) update.countryCode = countryCode;
+    if (username) update.username = username;
+    if (email) update.email = email;
+    if (bio) update.bio = bio;
+    if (profileImage) {
+      if (typeof profileImage === 'string') {
+        try {
+          update.profileImage = JSON.parse(profileImage);
+        } catch {
+          update.profileImage = [];
+        }
+      } else {
+        update.profileImage = profileImage;
+      }
+    }
 
-  const user = await User.findByIdAndUpdate(userId, update, { new: true });
-  if (!user) return NextResponse.json({ data: { status: false, message: 'User not found' } }, { status: 404 });
+    const user = await User.findByIdAndUpdate(userId, update, { new: true });
+    if (!user) return NextResponse.json({ data: { status: false, message: 'User not found' } }, { status: 404 });
 
-  const userObj = user.toObject ? user.toObject() : user;
-  userObj.userId = userObj._id?.toString?.() ?? userObj._id;
-  delete userObj._id;
+    const userObj = user.toObject ? user.toObject() : user;
+    userObj.userId = userObj._id?.toString?.() ?? userObj._id;
+    delete userObj._id;
 
-  // Ensure all new fields are present in the response
-  userObj.refreshToken = userObj.refreshToken || { token: '', expiresAt: null };
-  userObj.otp = userObj.otp || '';
-  userObj.otpExpiresAt = userObj.otpExpiresAt || null;
+    // Ensure all new fields are present in the response
+    userObj.refreshToken = userObj.refreshToken || { token: '', expiresAt: null };
+    userObj.otp = userObj.otp || '';
+    userObj.otpExpiresAt = userObj.otpExpiresAt || null;
     return NextResponse.json({
       data: {
         status: true,
@@ -127,4 +162,9 @@ export async function PATCH(req: Request) {
       }
     });
 
+  } catch (error) {
+    console.error('Error updating user profile:', error);
+    const message = (error instanceof Error) ? error.message : 'Internal server error';
+    return NextResponse.json({ data: { status: false, message } }, { status: 500 });
   }
+}

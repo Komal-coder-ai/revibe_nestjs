@@ -4,15 +4,23 @@ export const votePollSchema = z.object({
   userId: z.string().min(1),
   optionIndex: z.number().min(0)
 });
+
 import { z } from 'zod';
 
+const mediaObjectSchema = z.object({
+  imageUrl: z.string().url(),
+  thumbUrl: z.string().url().optional(),
+  type: z.string().optional(),
+  width: z.string().optional(),
+  height: z.string().optional(),
+  orientation: z.string().optional(),
+  format: z.string().optional(),
+});
+
 export const createPostSchema = z.object({
-  userId: z.string().min(1),
+  userId: z.string().min(1, 'userId is required'),
   type: z.enum(['image', 'video', 'text', 'carousel', 'poll', 'quiz']),
-  media: z.array(z.object({
-    url: z.string().url(),
-    type: z.enum(['image', 'video'])
-  })).optional(),
+  media: z.array(mediaObjectSchema).optional(),
   text: z.string().optional(),
   caption: z.string().optional(),
   location: z.string().optional(),
@@ -33,10 +41,7 @@ export const updatePostSchema = z.object({
   location: z.string().optional(),
   hashtags: z.array(z.string()).optional(),
   taggedUsers: z.array(z.string()).optional(),
-  media: z.array(z.object({
-    url: z.string().url(),
-    type: z.enum(['image', 'video'])
-  })).optional(),
+  media: z.array(mediaObjectSchema).optional(),
   options: z.array(z.object({
     text: z.string(),
     isCorrect: z.boolean().optional()

@@ -60,27 +60,33 @@ export const swaggerDoc = {
 };
 
 export async function PUT(req: NextRequest) {
-  await connectToDB();
-  const { username, email } = await req.json();
-  // For demo, update first admin
-  const admin = await Admin.findOne();
-  if (!admin) {
-    return NextResponse.json({ data: { status: 'fail', message: 'Admin not found' } }, { status: 404 });
-  }
-  admin.username = username || admin.username;
-  admin.email = email || admin.email;
-  await admin.save();
-  return NextResponse.json({
-    data: {
-      status: 'success',
-      message: 'Admin profile updated successfully',
-      admin: {
-        _id: admin._id,
-        username: admin.username,
-        email: admin.email,
-        role: admin.role,
-        isActive: admin.isActive
-      }
+  try {
+    await connectToDB();
+    const { username, email } = await req.json();
+    // For demo, update first admin
+    const admin = await Admin.findOne();
+    if (!admin) {
+      return NextResponse.json({ data: { status: 'fail', message: 'Admin not found' } }, { status: 404 });
     }
-  });
+    admin.username = username || admin.username;
+    admin.email = email || admin.email;
+    await admin.save();
+    return NextResponse.json({
+      data: {
+        status: 'success',
+        message: 'Admin profile updated successfully',
+        admin: {
+          _id: admin._id,
+          username: admin.username,
+          email: admin.email,
+          role: admin.role,
+          isActive: admin.isActive
+        }
+      }
+    });
+  } catch (error) {
+    console.log('Error in update admin profile:', error);
+    const message = (error instanceof Error) ? error.message : 'Internal server error';
+    return NextResponse.json({ data: { status: false, message } }, { status: 500 });
+  }
 }

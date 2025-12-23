@@ -6,30 +6,36 @@ import Follow from '../../../../models/Follow';
 import { followRequestActionSchema } from '../validator/schemas';
 
 export async function PATCH(req: NextRequest) {
-    // JWT and authorization header removed: public access
-    await connectToDB();
-    const body = await req.json();
-    const parse = followRequestActionSchema.safeParse(body);
-    if (!parse.success) return NextResponse.json({ data: { status: false, message: 'Validation error', errors: parse.error.errors } }, { status: 400 });
-    const { requestId, action, userId } = parse.data;
-    const follow = await Follow.findById(requestId);
-    if (!follow || follow.status !== 'pending' || follow.isDeleted) {
-        return NextResponse.json({ data: { status: false, message: 'Request not found' } }, { status: 404 });
-    }
-    // Only the user being followed can accept/reject
-    if (follow.following.toString() !== userId) {
-        return NextResponse.json({ data: { status: false, message: 'Unauthorized: userId does not match the follow target' } }, { status: 403 });
-    }
-    if (action === "1") {
-        follow.status = "accepted";
-        await follow.save();
-        return NextResponse.json({ data: { status: true, message: "Request accepted" } });
-    } else if (action === "2") {
-        follow.status = "rejected";
-        await follow.save();
-        return NextResponse.json({ data: { status: true, message: "Request rejected" } });
-    } else {
-        return NextResponse.json({ data: { status: false, message: "Invalid action" } }, { status: 400 });
+    try {
+        // JWT and authorization header removed: public access
+        await connectToDB();
+        const body = await req.json();
+        const parse = followRequestActionSchema.safeParse(body);
+        if (!parse.success) return NextResponse.json({ data: { status: false, message: 'Validation error', errors: parse.error.errors } }, { status: 400 });
+        const { requestId, action, userId } = parse.data;
+        const follow = await Follow.findById(requestId);
+        if (!follow || follow.status !== 'pending' || follow.isDeleted) {
+            return NextResponse.json({ data: { status: false, message: 'Request not found' } }, { status: 404 });
+        }
+        // Only the user being followed can accept/reject
+        if (follow.following.toString() !== userId) {
+            return NextResponse.json({ data: { status: false, message: 'Unauthorized: userId does not match the follow target' } }, { status: 403 });
+        }
+        if (action === "1") {
+            follow.status = "accepted";
+            await follow.save();
+            return NextResponse.json({ data: { status: true, message: "Request accepted" } });
+        } else if (action === "2") {
+            follow.status = "rejected";
+            await follow.save();
+            return NextResponse.json({ data: { status: true, message: "Request rejected" } });
+        } else {
+            return NextResponse.json({ data: { status: false, message: "Invalid action" } }, { status: 400 });
+        }
+    } catch (error) {
+        console.log('Error in accepting/rejecting follow request:', error);
+        const message = (error instanceof Error) ? error.message : 'Internal server error';
+        return NextResponse.json({ data: { status: false, message } }, { status: 500 });
     }
 }
 

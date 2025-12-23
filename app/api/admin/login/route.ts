@@ -56,19 +56,25 @@ export const swaggerDoc = {
 };
 
 export async function POST(req: NextRequest) {
-  await connectToDB();
-  const { username, password } = await req.json();
-  const admin = await Admin.findOne({ username });
-  if (!admin || admin.password !== password) {
-    return NextResponse.json({ data: { status: 'fail', message: 'Invalid credentials' } }, { status: 401 });
-  }
-  const accessToken = jwt.sign({ adminId: admin._id, role: admin.role }, process.env.JWT_SECRET!, { expiresIn: '2h' });
-  return NextResponse.json({
-    data: {
-      status: 'success',
-      message: 'Admin login successful',
-      adminId: admin._id,
-      accessToken
+  try {
+    await connectToDB();
+    const { username, password } = await req.json();
+    const admin = await Admin.findOne({ username });
+    if (!admin || admin.password !== password) {
+      return NextResponse.json({ data: { status: 'fail', message: 'Invalid credentials' } }, { status: 401 });
     }
-  });
+    const accessToken = jwt.sign({ adminId: admin._id, role: admin.role }, process.env.JWT_SECRET!, { expiresIn: '2h' });
+    return NextResponse.json({
+      data: {
+        status: 'success',
+        message: 'Admin login successful',
+        adminId: admin._id,
+        accessToken
+      }
+    });
+  } catch (error) {
+    console.log('Error in admin login:', error);
+    const message = (error instanceof Error) ? error.message : 'Internal server error';
+    return NextResponse.json({ data: { status: false, message } }, { status: 500 });
+  }
 }
