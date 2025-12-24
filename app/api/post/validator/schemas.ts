@@ -29,7 +29,7 @@ export const createPostSchema = z.object({
   // For poll/quiz
   options: z.array(z.object({
     text: z.string(),
-    isCorrect: z.boolean().optional() // Only for quiz
+    // isCorrect removed: only one correct answer, use correctOption
   })).optional(),
   correctOption: z.number().optional() // Only for quiz
 });
@@ -44,7 +44,7 @@ export const updatePostSchema = z.object({
   media: z.array(mediaObjectSchema).optional(),
   options: z.array(z.object({
     text: z.string(),
-    isCorrect: z.boolean().optional()
+    // isCorrect removed: only one correct answer, use correctOption
   })).optional(),
   correctOption: z.number().optional()
 });

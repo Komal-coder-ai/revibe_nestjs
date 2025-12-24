@@ -29,6 +29,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { connectToDB } from '../../../../lib/mongoose';
 import Post from '../../../../models/Post';
 import mongoose from 'mongoose';
+import Vote from '../../../../models/Vote';
 
 // GET /api/post/list?user=...&page=1&limit=10&sort=createdAt
 // GET /api/post/list?feed=true&userId=...&page=1&limit=10&sort=createdAt
@@ -83,25 +84,37 @@ export async function GET(req: NextRequest) {
           hashtags: 1,
           options: 1,
           correctOption: 1,
-          pollResults: 1,
-          pollVoters: 1,
           createdAt: 1,
           updatedAt: 1
         }
       }
     ]);
-    // Calculate totalVotes and add percent to each pollResult for poll posts
+    // For poll/quiz posts, aggregate votes from Vote model
+    const postIds = posts.map((p: any) => p._id);
+    const votes = await Vote.find({ post: { $in: postIds } });
     const postsWithPollStats = posts.map(post => {
-      if (post.type === 'poll' && Array.isArray(post.pollResults)) {
-        const totalVotes = post.pollResults.reduce((sum: number, o: any) => sum + (o.count || 0), 0);
-        const pollResultsWithPercent = post.pollResults.map((o: any) => ({
-          optionIndex: o.optionIndex,
-          count: o.count,
-          percent: totalVotes > 0 ? Math.round((o.count / totalVotes) * 100) : 0
+      // Convert _id to postId for all posts
+      const { _id, ...rest } = post;
+      let basePost = { ...rest, postId: _id };
+      if ((post.type === 'poll' || post.type === 'quiz') && Array.isArray(post.options)) {
+        const postVotes = votes.filter((v: any) => v.post.toString() === post._id.toString());
+        const totalVotes = postVotes.length;
+        const optionCounts: Record<number, number> = {};
+        postVotes.forEach((v: any) => {
+          optionCounts[v.optionIndex] = (optionCounts[v.optionIndex] || 0) + 1;
+        });
+        const pollResults = post.options.map((opt: any, idx: number) => ({
+          optionIndex: idx,
+          text: opt.text,
+          count: typeof optionCounts[idx] === 'number' ? optionCounts[idx] : 0,
+          percent: totalVotes > 0 && typeof optionCounts[idx] === 'number'
+            ? Math.round((optionCounts[idx] / totalVotes) * 100)
+            : 0
         }));
-        return { ...post, totalVotes, pollResults: pollResultsWithPercent };
+        // Remove original options from response, send as 'options' key
+        return { ...basePost, totalVotes, options: pollResults };
       }
-      return post;
+      return basePost;
     });
     const total = await Post.countDocuments(filter);
     return NextResponse.json({

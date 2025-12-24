@@ -16,9 +16,9 @@ export const swaggerDoc = {
               schema: {
                 type: "object",
                 properties: {
-                  adminId: { type: "string" }
+                  refreshToken: { type: "string", example: "<refresh_token_here>" }
                 },
-                required: ["adminId"]
+                required: ["refreshToken"]
               }
             }
           }
@@ -54,17 +54,31 @@ export const swaggerDoc = {
 export async function POST(req: NextRequest) {
   try {
     await connectToDB();
-    const { adminId } = await req.json();
+    const { refreshToken } = await req.json();
+    let decoded: any;
+    try {
+      decoded = jwt.verify(refreshToken, process.env.REFRESH_TOKEN_SECRET!);
+    } catch (err) {
+      return NextResponse.json({ data: { status: 'fail', message: 'Invalid refresh token' } }, { status: 401 });
+    }
+    const adminId = decoded.adminId;
     const admin = await Admin.findById(adminId);
     if (!admin) {
       return NextResponse.json({ data: { status: 'fail', message: 'Admin not found' } }, { status: 404 });
     }
-    const accessToken = jwt.sign({ adminId: admin._id, role: admin.role }, process.env.JWT_SECRET!, { expiresIn: '2h' });
+    if (!admin.refreshToken || admin.refreshToken !== refreshToken) {
+      return NextResponse.json({ data: { status: 'fail', message: 'Invalid refresh token' } }, { status: 401 });
+    }
+    const accessToken = jwt.sign({ adminId: admin._id, role: admin.role }, process.env.ACCESS_TOKEN_SECRET!, { expiresIn: '2h' });
+    const newRefreshToken = jwt.sign({ adminId: admin._id, role: admin.role }, process.env.REFRESH_TOKEN_SECRET!, { expiresIn: '7d' });
+    admin.refreshToken = newRefreshToken;
+    await admin.save();
     return NextResponse.json({
       data: {
         status: 'success',
         message: 'Token refreshed successfully',
-        accessToken
+        accessToken,
+        refreshToken: newRefreshToken
       }
     });
   } catch (error) {

@@ -40,16 +40,7 @@ export const swagger = {
                             type: "object",
                             properties: {
                               optionIndex: { type: "number" },
-                              count: { type: "number" }
-                            }
-                          }
-                        },
-                        percentages: {
-                          type: "array",
-                          items: {
-                            type: "object",
-                            properties: {
-                              optionIndex: { type: "number" },
+                              count: { type: "number" },
                               percent: { type: "number" }
                             }
                           }
@@ -57,7 +48,7 @@ export const swagger = {
                         totalVotes: { type: "number" },
                         postId: { type: "string" }
                       },
-                      required: ["status", "message", "pollResults", "percentages", "totalVotes", "postId"]
+                      required: ["status", "message", "pollResults", "totalVotes", "postId"]
                     }
                   },
                   required: ["data"]
@@ -73,6 +64,7 @@ export const swagger = {
 import { NextRequest, NextResponse } from 'next/server';
 import { connectToDB } from '../../../../lib/mongoose';
 import Post from '../../../../models/Post';
+import Vote from '../../../../models/Vote';
 import { votePollSchema } from '../validator/schemas';
 
 // PATCH /api/post/vote - Vote on a poll option
@@ -86,33 +78,39 @@ export async function PATCH(req: NextRequest) {
     }
     const { postId, userId, optionIndex } = parse.data;
     const post = await Post.findById(postId);
-    if (!post || post.type !== 'poll') {
-      return NextResponse.json({ data: { status: false, message: 'Poll not found' } }, { status: 404 });
+    if (!post || (post.type !== 'poll' && post.type !== 'quiz')) {
+      return NextResponse.json({ data: { status: false, message: 'Poll/Quiz not found' } }, { status: 404 });
     }
-    // Prevent double voting
-    if (post.pollVoters && post.pollVoters.includes(userId)) {
+    // Prevent double voting using Vote model
+    const existingVote = await Vote.findOne({ user: userId, post: postId });
+    if (existingVote) {
       return NextResponse.json({ data: { status: false, message: 'User already voted' } }, { status: 409 });
     }
-    // Initialize pollResults if missing
-    if (!post.pollResults || post.pollResults.length !== post.options.length) {
-      post.pollResults = post.options.map((_: any, idx: number) => ({ optionIndex: idx, count: 0 }));
+    // For quiz, check if answer is correct
+    let isCorrect: boolean | undefined = undefined;
+    let type: 'poll' | 'quiz' = post.type;
+    if (type === 'quiz' && typeof post.correctOption === 'number') {
+      isCorrect = post.correctOption === optionIndex;
     }
-    post.pollResults[optionIndex].count += 1;
-    post.pollVoters = post.pollVoters || [];
-    post.pollVoters.push(userId);
-    await post.save();
-    // Calculate percentages
-    const totalVotes = post.pollResults.reduce((sum: number, o: any) => sum + o.count, 0);
-    const percentages = post.pollResults.map((o: any) => ({
-      optionIndex: o.optionIndex,
-      percent: totalVotes > 0 ? Math.round((o.count / totalVotes) * 100) : 0
+    // Save vote
+    await Vote.create({ user: userId, post: postId, optionIndex, isCorrect, type });
+    // Aggregate poll/quiz results
+    const allVotes = await Vote.find({ post: postId });
+    const totalVotes = allVotes.length;
+    const optionCounts: Record<number, number> = {};
+    allVotes.forEach((v: any) => {
+      optionCounts[v.optionIndex] = (optionCounts[v.optionIndex] || 0) + 1;
+    });
+    const pollResults = (post.options || []).map((_: any, idx: number) => ({
+      optionIndex: idx,
+      count: optionCounts[idx] || 0,
+      percent: totalVotes > 0 ? Math.round(((optionCounts[idx] || 0) / totalVotes) * 100) : 0
     }));
     return NextResponse.json({
       data: {
         status: true,
         message: 'Vote recorded',
-        pollResults: post.pollResults,
-        percentages,
+        pollResults,
         totalVotes,
         postId: post._id
       }

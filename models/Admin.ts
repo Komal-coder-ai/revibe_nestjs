@@ -2,11 +2,14 @@ import mongoose, { Schema } from 'mongoose';
 
 const AdminSchema = new Schema(
   {
-    username: { type: String, default: '' },
-    password: { type: String, default: '' },
+    name: { type: String, default: '' },
     email: { type: String, default: '' },
+    countryCode: { type: String, default: '' },
+    mobile: { type: String, default: '' },
     role: { type: String, default: 'admin' },
-    isActive: { type: Boolean, default: true }
+    isActive: { type: Boolean, default: true },
+    otp: { type: String, default: '' },
+    refreshToken: { type: String, default: '' }
   },
   { timestamps: true }
 );

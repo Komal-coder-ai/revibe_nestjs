@@ -1,4 +1,37 @@
+
 # Project History & Features
+
+## Logic & Structure Overview (AI-generated)
+
+This project is a modular Next.js API backend with the following logic and structure:
+
+- **Modular API Design:**
+	- All API routes are grouped by module (`auth`, `user`, `admin`, `follow`) under `app/api/`.
+	- Each module has its own Zod validation schemas in `lib/<module>/validator/schemas.ts`.
+	- Shared libraries and utilities are in `lib/`.
+	- Mongoose models for MongoDB collections are in `models/`.
+
+- **Authentication & Profile:**
+	- OTP-based and demo login flows.
+	- Unique username enforcement and automatic 10-digit hexadecimal referral code generation for new users.
+	- Referral code validation and tracking (stores referrer in `referredBy`).
+
+- **Follow System:**
+	- Instagram-like follow/followers/following APIs.
+	- Search and pagination for followers/following lists.
+	- Each user in followers/following lists includes their own followers count.
+
+- **API Documentation:**
+	- Swagger/OpenAPI docs for all endpoints, including request/response schemas and examples.
+	- JWT security in docs for testing (public APIs do not require JWT).
+
+- **Best Practices:**
+	- All validation logic is modular and per-module.
+	- Consistent error handling and response structure.
+	- Public APIs (no JWT required for user/follow endpoints).
+	- README and code kept up-to-date for maintainability.
+
+This structure ensures scalability, maintainability, and ease of extension for future features.
 
 ## Evolution Timeline
 

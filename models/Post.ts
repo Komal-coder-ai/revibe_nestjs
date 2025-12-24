@@ -8,23 +8,12 @@ const PostSchema = new Schema(
     options: [
       {
         text: { type: String },
-        // For quiz: isCorrect marks the right answer
-        isCorrect: { type: Boolean, default: false },
         _id: false
       }
     ],
     // For quiz: index of correct answer (optional, for easier access)
     correctOption: { type: Number },
-    // Poll results: array of vote counts for each option
-    pollResults: [
-      {
-        optionIndex: { type: Number },
-        count: { type: Number, default: 0 },
-        _id: false
-      }
-    ],
-    // Track which users have voted (optional, for single vote enforcement)
-    pollVoters: [{ type: Schema.Types.ObjectId, ref: 'User' }],
+    // ...existing code...
     media: [
       {
         imageUrl: { type: String, default: '' },

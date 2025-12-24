@@ -15,9 +15,13 @@ export const swaggerDoc = {
               schema: {
                 type: "object",
                 properties: {
-                  username: { type: "string" },
-                  email: { type: "string" }
-                }
+                  adminId: { type: "string", example: "656e8b2e2f8b9c001f8e4b1a" },
+                  name: { type: "string", example: "Admin User" },
+                  email: { type: "string", example: "admin@example.com" },
+                  countryCode: { type: "string", example: "+91" },
+                  mobile: { type: "string", example: "1234567891" }
+                },
+                required: ["adminId"]
               }
             }
           }
@@ -39,10 +43,12 @@ export const swaggerDoc = {
                           type: "object",
                           properties: {
                             _id: { type: "string" },
-                            username: { type: "string" },
-                            email: { type: "string" },
-                            role: { type: "string" },
-                            isActive: { type: "boolean" }
+                            name: { type: "string", example: "Admin User" },
+                            email: { type: "string", example: "admin@example.com" },
+                            countryCode: { type: "string", example: "+91" },
+                            mobile: { type: "string", example: "1234567891" },
+                            role: { type: "string", example: "admin" },
+                            isActive: { type: "boolean", example: true }
                           }
                         }
                       }
@@ -62,14 +68,18 @@ export const swaggerDoc = {
 export async function PUT(req: NextRequest) {
   try {
     await connectToDB();
-    const { username, email } = await req.json();
-    // For demo, update first admin
-    const admin = await Admin.findOne();
+    const { adminId, name, email, countryCode, mobile } = await req.json();
+    if (!adminId) {
+      return NextResponse.json({ data: { status: 'fail', message: 'adminId is required' } }, { status: 400 });
+    }
+    const admin = await Admin.findById(adminId);
     if (!admin) {
       return NextResponse.json({ data: { status: 'fail', message: 'Admin not found' } }, { status: 404 });
     }
-    admin.username = username || admin.username;
-    admin.email = email || admin.email;
+    if (name !== undefined) admin.name = name;
+    if (email !== undefined) admin.email = email;
+    if (countryCode !== undefined) admin.countryCode = countryCode;
+    if (mobile !== undefined) admin.mobile = mobile;
     await admin.save();
     return NextResponse.json({
       data: {
@@ -77,8 +87,10 @@ export async function PUT(req: NextRequest) {
         message: 'Admin profile updated successfully',
         admin: {
           _id: admin._id,
-          username: admin.username,
+          name: admin.name,
           email: admin.email,
+          countryCode: admin.countryCode,
+          mobile: admin.mobile,
           role: admin.role,
           isActive: admin.isActive
         }

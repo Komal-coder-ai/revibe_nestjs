@@ -20,6 +20,7 @@ import { swaggerDoc as adminGetProfileSwagger } from '../../admin/getProfile/rou
 import { swaggerDoc as adminUpdateProfileSwagger } from '../../admin/updateProfile/route';
 import { swaggerDoc as adminRefreshSwagger } from '../../admin/refresh/route';
 import { swaggerDoc as adminLogoutSwagger } from '../../admin/logout/route';
+import { swaggerDoc as adminVerifySwagger } from '../../admin/verify/route';
 
 import { swagger as followSwagger } from '../../follow/follow/route';
 import { swagger as followRequestSwagger } from '../../follow/request/route';
@@ -68,6 +69,7 @@ export async function GET() {
     getProfileSwagger,
     updateProfileSwagger,
     adminLoginSwagger,
+    adminVerifySwagger,
     adminGetProfileSwagger,
     adminUpdateProfileSwagger,
     adminRefreshSwagger,

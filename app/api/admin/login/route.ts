@@ -1,14 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import Admin from '../../../../models/Admin';
+import { generateOTP } from '../../../../lib/otp';
 import { connectToDB } from '../../../../lib/mongoose';
-import jwt from 'jsonwebtoken';
 
 export const swaggerDoc = {
   paths: {
     "/api/admin/login": {
       post: {
         tags: ["Admin"],
-        summary: "Admin login",
+        summary: "Admin login (OTP)",
         requestBody: {
           required: true,
           content: {
@@ -16,17 +16,18 @@ export const swaggerDoc = {
               schema: {
                 type: "object",
                 properties: {
-                  username: { type: "string" },
-                  password: { type: "string" }
+                  countryCode: { type: "string", example: "+91" },
+                  mobile: { type: "string", example: "1234567891" },
+                  role: { type: "string", example: "admin", default: "admin" }
                 },
-                required: ["username", "password"]
+                required: ["countryCode", "mobile", "role"]
               }
             }
           }
         },
         responses: {
           200: {
-            description: "Admin login successful",
+            description: "OTP sent successfully",
             content: {
               "application/json": {
                 schema: {
@@ -35,10 +36,9 @@ export const swaggerDoc = {
                     data: {
                       type: "object",
                       properties: {
-                        status: { type: "string" },
+                        status: { type: "boolean" },
                         message: { type: "string" },
-                        adminId: { type: "string" },
-                        accessToken: { type: "string" }
+                        otp: { type: "string" }
                       }
                     }
                   }
@@ -47,7 +47,10 @@ export const swaggerDoc = {
             }
           },
           401: {
-            description: "Invalid credentials"
+            description: "Unauthorized"
+          },
+          404: {
+            description: "Admin not found"
           }
         }
       }
@@ -55,26 +58,29 @@ export const swaggerDoc = {
   }
 };
 
-export async function POST(req: NextRequest) {
+export const POST = async (req: NextRequest) => {
   try {
     await connectToDB();
-    const { username, password } = await req.json();
-    const admin = await Admin.findOne({ username });
-    if (!admin || admin.password !== password) {
-      return NextResponse.json({ data: { status: 'fail', message: 'Invalid credentials' } }, { status: 401 });
+    const { countryCode, mobile, role } = await req.json();
+    if (countryCode !== '+91' || mobile !== '1234567891' || role !== 'admin') {
+      return NextResponse.json({ data: { status: false, message: 'Unauthorized' } }, { status: 401 });
     }
-    const accessToken = jwt.sign({ adminId: admin._id, role: admin.role }, process.env.JWT_SECRET!, { expiresIn: '2h' });
-    return NextResponse.json({
-      data: {
-        status: 'success',
-        message: 'Admin login successful',
-        adminId: admin._id,
-        accessToken
-      }
-    });
+
+    const otp = generateOTP(4);
+    let admin = await Admin.findOne({ countryCode, mobile });
+    if (!admin) {
+      admin = await Admin.create({
+        otp,
+        countryCode,
+        mobile,
+      });
+    } else {
+      admin.otp = otp;
+      await admin.save();
+    }
+    return NextResponse.json({ data: { status: true, message: 'OTP sent successfully', otp } });
   } catch (error) {
-    console.log('Error in admin login:', error);
     const message = (error instanceof Error) ? error.message : 'Internal server error';
     return NextResponse.json({ data: { status: false, message } }, { status: 500 });
   }
-}
+};

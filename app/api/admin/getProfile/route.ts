@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import Admin from '../../../../models/Admin';
 import { connectToDB } from '../../../../lib/mongoose';
+import jwt from 'jsonwebtoken';
 
 export const swaggerDoc = {
   paths: {
@@ -8,6 +9,16 @@ export const swaggerDoc = {
       get: {
         tags: ["Admin"],
         summary: "Get admin profile",
+        parameters: [
+          {
+            name: "adminId",
+            in: "query",
+            required: true,
+            schema: { type: "string" },
+            description: "Admin ID",
+            example: "656e8b2e2f8b9c001f8e4b1a"
+          }
+        ],
         responses: {
           200: {
             description: "Admin profile fetched successfully",
@@ -25,7 +36,7 @@ export const swaggerDoc = {
                           type: "object",
                           properties: {
                             _id: { type: "string" },
-                            username: { type: "string" },
+                            name: { type: "string" },
                             email: { type: "string" },
                             role: { type: "string" },
                             isActive: { type: "boolean" }
@@ -38,6 +49,7 @@ export const swaggerDoc = {
               }
             }
           },
+          400: { description: "adminId is required" },
           404: { description: "Admin not found" }
         }
       }
@@ -48,8 +60,25 @@ export const swaggerDoc = {
 export async function GET(req: NextRequest) {
   try {
     await connectToDB();
-    // For demo, get first admin
-    const admin = await Admin.findOne();
+    const { searchParams } = new URL(req.url);
+    let adminId = searchParams.get('adminId');
+    if (!adminId) {
+      // Try to get adminId from JWT in Authorization header
+      const authHeader = req.headers.get('authorization') || req.headers.get('Authorization');
+      const token = authHeader?.split(' ')[1];
+      if (token && process.env.ACCESS_TOKEN_SECRET) {
+        try {
+          const decoded: any = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET);
+          adminId = decoded.adminId;
+        } catch (e) {
+          return NextResponse.json({ data: { status: false, message: 'Invalid token' } }, { status: 401 });
+        }
+      }
+    }
+    if (!adminId) {
+      return NextResponse.json({ data: { status: 'fail', message: 'adminId is required' } }, { status: 400 });
+    }
+    const admin = await Admin.findById(adminId);
     if (!admin) {
       return NextResponse.json({ data: { status: 'fail', message: 'Admin not found' } }, { status: 404 });
     }
@@ -59,8 +88,10 @@ export async function GET(req: NextRequest) {
         message: 'Admin profile fetched successfully',
         admin: {
           _id: admin._id,
-          username: admin.username,
+          name: admin.name,
           email: admin.email,
+          mobile: admin.mobile,
+          countryCode: admin.countryCode,
           role: admin.role,
           isActive: admin.isActive
         }

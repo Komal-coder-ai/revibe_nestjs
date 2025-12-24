@@ -29,7 +29,7 @@ export const swagger = {
                 ],
                 options: [
                   { text: "Stories" },
-                  { text: "Reels", isCorrect: true },
+                  { text: "Reels" },
                   { text: "Posts" }
                 ],
                 correctOption: 1
@@ -77,7 +77,7 @@ export const swagger = {
               type: "object",
               properties: {
                 text: { type: "string" },
-                isCorrect: { type: "boolean", description: "For quiz: true if this is the correct answer" }
+                // isCorrect removed: only one correct answer, use correctOption
               }
             }
           },

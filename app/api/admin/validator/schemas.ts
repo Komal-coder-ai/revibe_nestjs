@@ -1,6 +1,7 @@
+export { completeProfileSchema } from '../completeProfile/route';
 import { z } from 'zod';
 
 export const updateAdminProfileSchema = z.object({
-  username: z.string().min(3),
+  name: z.string().min(3),
   email: z.string().email(),
 });
