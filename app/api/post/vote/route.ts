@@ -74,17 +74,39 @@ export async function PATCH(req: NextRequest) {
     const body = await req.json();
     const parse = votePollSchema.safeParse(body);
     if (!parse.success) {
-      return NextResponse.json({ data: { status: false, message: 'Validation error', errors: parse.error.errors } }, { status: 400 });
+      return NextResponse.json(
+        {
+          data: {
+            status: false,
+            message: 'Validation error',
+            errors: parse.error.errors
+          }
+        },
+        { status: 400 });
     }
     const { postId, userId, optionIndex } = parse.data;
     const post = await Post.findById(postId);
     if (!post || (post.type !== 'poll' && post.type !== 'quiz')) {
-      return NextResponse.json({ data: { status: false, message: 'Poll/Quiz not found' } }, { status: 404 });
+      return NextResponse.json(
+        {
+          data: {
+            status: false,
+            message: 'Poll/Quiz not found'
+          }
+        },
+        { status: 404 });
     }
     // Prevent double voting using Vote model
     const existingVote = await Vote.findOne({ user: userId, post: postId });
     if (existingVote) {
-      return NextResponse.json({ data: { status: false, message: 'User already voted' } }, { status: 409 });
+      return NextResponse.json(
+        {
+          data: {
+            status: false,
+            message: 'User already voted'
+          }
+        },
+        { status: 409 });
     }
     // For quiz, check if answer is correct
     let isCorrect: boolean | undefined = undefined;

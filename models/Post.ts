@@ -3,7 +3,7 @@ import mongoose, { Schema } from 'mongoose';
 const PostSchema = new Schema(
   {
     user: { type: Schema.Types.ObjectId, ref: 'User', required: true },
-    type: { type: String, enum: ['image', 'video', 'text', 'carousel', 'poll', 'quiz'], required: true },
+    type: { type: String, enum: ['image', 'video', 'text', 'carousel', 'poll', 'quiz', 'reel'], required: true },
     // Poll options (for poll and quiz types)
     options: [
       {

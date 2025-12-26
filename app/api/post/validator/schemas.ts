@@ -19,7 +19,7 @@ const mediaObjectSchema = z.object({
 
 export const createPostSchema = z.object({
   userId: z.string().min(1, 'userId is required'),
-  type: z.enum(['image', 'video', 'text', 'carousel', 'poll', 'quiz']),
+  type: z.enum(['image', 'video', 'text', 'carousel', 'poll', 'quiz', 'reel']),
   media: z.array(mediaObjectSchema).optional(),
   text: z.string().optional(),
   caption: z.string().optional(),

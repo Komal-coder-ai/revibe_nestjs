@@ -9,5 +9,6 @@ export const updateUserProfileSchema = z.object({
   email: z.string().email().optional(),
   bio: z.string().optional(),
   profileImage: z.string().optional(),
+  coverImage: z.string().optional(),
 });
 

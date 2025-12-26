@@ -33,6 +33,17 @@ export const swagger = {
                     format: "jpeg"
                   }
                 ],
+                coverImage: [
+                  {
+                    imageUrl: "cover_url",
+                    thumbUrl: "cover_thumb_url",
+                    type: "image/jpeg",
+                    width: "1920",
+                    height: "1080",
+                    orientation: "landscape",
+                    format: "jpeg"
+                  }
+                ],
                 referralCode: "REF12345"
               }
             }
@@ -62,6 +73,21 @@ export const swagger = {
           mobile: { type: "string" },
           countryCode: { type: "string" },
           profileImage: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                imageUrl: { type: "string" },
+                thumbUrl: { type: "string" },
+                type: { type: "string" },
+                width: { type: "string" },
+                height: { type: "string" },
+                orientation: { type: "string" },
+                format: { type: "string" }
+              }
+            }
+          },
+          coverImage: {
             type: "array",
             items: {
               type: "object",
@@ -108,8 +134,16 @@ export async function POST(req: Request) {
     await connectToDB();
     const body = await req.json();
     const parse = completeProfileSchema.safeParse(body);
-    if (!parse.success) return NextResponse.json({ data: { status: false, message: 'Validation error', errors: parse.error.errors } }, { status: 400 });
-    const { userId, name, username, email, bio, profileImage, mobile, countryCode, referralCode } = parse.data;
+    if (!parse.success) return NextResponse.json(
+      {
+        data:
+        {
+          status: false,
+          message: 'Validation error',
+          errors: parse.error.errors
+        }
+      }, { status: 400 });
+    const { userId, name, username, email, bio, profileImage, coverImage, mobile, countryCode, referralCode } = parse.data;
 
     // Validate referralCode if provided
     let referredBy = null;
@@ -129,6 +163,28 @@ export async function POST(req: Request) {
         return NextResponse.json({ data: { status: false, message: 'Username already taken' } }, { status: 409 });
       }
     }
+    // Check for unique email if provided
+    if (email) {
+      const existing = await User.findOne({ email, _id: { $ne: userId } });
+      if (existing) {
+        return NextResponse.json({ data: { status: false, message: 'Email already in use' } }, { status: 409 });
+      }
+    }
+    // Check for unique mobile + countryCode if provided
+    if (mobile && countryCode) {
+      const existing = await User.findOne({ mobile, countryCode, _id: { $ne: userId } });
+      if (existing) {
+        return NextResponse.json(
+          {
+            data:
+            {
+              status: false,
+              message: 'Mobile number already in use'
+            }
+          }, { status: 409 });
+      }
+    }
+
 
     const update: any = {};
     if (name) update.name = name;
@@ -144,6 +200,17 @@ export async function POST(req: Request) {
         }
       } else {
         update.profileImage = profileImage;
+      }
+    }
+    if (coverImage) {
+      if (typeof coverImage === 'string') {
+        try {
+          update.coverImage = JSON.parse(coverImage);
+        } catch {
+          update.coverImage = [];
+        }
+      } else {
+        update.coverImage = coverImage;
       }
     }
     if (mobile) update.mobile = mobile;
@@ -163,7 +230,7 @@ export async function POST(req: Request) {
         userId: user._id?.toString?.() ?? user._id,
         aadharEntered,
         profileCompleted,
-        
+
       }
     });
   } catch (error) {

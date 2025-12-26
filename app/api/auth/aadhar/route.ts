@@ -80,11 +80,25 @@ export async function POST(req: Request) {
     // Check if aadhar is already used by another user
     const existing = await User.findOne({ aadhar, _id: { $ne: userId } });
     if (existing) {
-      return NextResponse.json({ data: { status: false, message: 'Aadhar already in use' } }, { status: 400 });
+      return NextResponse.json(
+        {
+          data:
+          {
+            status: false,
+            message: 'Aadhar already in use'
+          }
+        }, { status: 400 });
     }
 
     const user = await User.findByIdAndUpdate(userId, { aadhar }, { new: true });
-    if (!user) return NextResponse.json({ data: { status: false, message: 'User not found' } }, { status: 404 });
+    if (!user) return NextResponse.json(
+      {
+        data:
+        {
+          status: false,
+          message: 'User not found'
+        }
+      }, { status: 404 });
 
     // Only return aadharEntered and profileCompleted
     const aadharEntered = Boolean(user.aadhar && user.aadhar.length > 0);
@@ -95,7 +109,9 @@ export async function POST(req: Request) {
         message: 'Aadhar saved',
         userId: user._id,
         aadharEntered,
-        profileCompleted
+        profileCompleted,
+        aadharNo: user.aadhar,
+        name: "Rajesh Kumar"
       }
     });
   } catch (error) {

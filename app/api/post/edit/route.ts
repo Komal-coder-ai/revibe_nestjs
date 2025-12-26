@@ -115,20 +115,45 @@ export async function PATCH(req: NextRequest) {
     if (!parse.success) {
       return NextResponse.json({ data: { status: false, message: 'Validation error', errors: parse.error.errors } }, { status: 400 });
     }
-    const { postId, text, caption, location, hashtags, taggedUsers, media } = parse.data;
+    const {
+      postId,
+      text,
+      caption,
+      location,
+      hashtags,
+      taggedUsers,
+      media,
+      options,
+      correctOption
+    } = parse.data;
     const update: any = {};
     if (typeof text === 'string') update.text = text;
     if (typeof caption === 'string') update.caption = caption;
     if (typeof location === 'string') update.location = location;
     if (Array.isArray(taggedUsers)) update.taggedUsers = taggedUsers;
     if (Array.isArray(media)) update.media = media;
+    if (Array.isArray(options)) update.options = options;
+    if (typeof correctOption === 'number') update.correctOption = correctOption;
     // Always re-extract hashtags if text/caption/hashtags are updated
     if (typeof text === 'string' || typeof caption === 'string' || Array.isArray(hashtags)) {
       update.hashtags = hashtags || extractHashtags(((text || '') + ' ' + (caption || '')));
     }
     const post = await Post.findByIdAndUpdate(postId, update, { new: true });
-    if (!post) return NextResponse.json({ data: { status: false, message: 'Post not found' } }, { status: 404 });
-    return NextResponse.json({ data: { status: true, message: 'Post updated', post } });
+    if (!post) return NextResponse.json(
+      {
+        data: {
+          status: false,
+          message: 'Post not found'
+        }
+      },
+      { status: 404 });
+    return NextResponse.json({
+      data:
+      {
+        status: true,
+        message: 'Post updated', post
+      }
+    });
   } catch (error) {
     console.error('Error updating post:', error);
     const message = (error instanceof Error) ? error.message : 'Internal server error';

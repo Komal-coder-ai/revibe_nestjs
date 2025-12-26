@@ -41,5 +41,6 @@ export const completeProfileSchema = z.object({
   countryCode: z.string().optional(),
   mobile: z.string().optional(),
   profileImage: z.array(profileImageObjectSchema).optional(),
+  coverImage: z.array(profileImageObjectSchema).optional(),
   referralCode: z.string().optional(),
 });

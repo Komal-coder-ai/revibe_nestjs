@@ -53,7 +53,7 @@ export const swagger = {
         type: "object",
         properties: {
           userId: { type: "string" },
-          type: { type: "string", enum: ["image", "video", "text", "carousel", "poll", "quiz"] },
+          type: { type: "string", enum: ["image", "video", "text", "carousel", "poll", "quiz", "reel"] },
           media: {
             type: "array",
             items: {
@@ -107,6 +107,7 @@ import { connectToDB } from '../../../../lib/mongoose';
 import Post from '../../../../models/Post';
 import { createPostSchema } from '../validator/schemas';
 import { extractHashtags } from '../../../../lib/hashtag';
+import Hashtag from '../../../../models/Hashtag';
 
 // POST /api/post/create - Create a new post
 export async function POST(req: NextRequest) {
@@ -119,6 +120,16 @@ export async function POST(req: NextRequest) {
     }
     const { userId, type, media, text, caption, location, taggedUsers, options, correctOption } = parse.data;
     const hashtags = extractHashtags((text || '') + ' ' + (caption || ''));
+    // Update hashtag counts in Hashtag collection
+    if (hashtags.length > 0) {
+      for (const tag of hashtags) {
+        await Hashtag.findOneAndUpdate(
+          { tag },
+          { $inc: { count: 1 } },
+          { upsert: true, new: true }
+        );
+      }
+    }
     const post = await Post.create({
       user: userId,
       type,

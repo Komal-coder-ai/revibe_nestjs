@@ -70,27 +70,35 @@ export async function GET(req: Request) {
     const { searchParams } = new URL(req.url!);
     const userId = searchParams.get('userId');
     if (!userId) return NextResponse.json({ data: { status: false, message: 'userId required' } }, { status: 400 });
-  
+
     const user = await User.findById(userId);
     if (!user) return NextResponse.json({ data: { status: false, message: 'User not found' } }, { status: 404 });
-  
+
     // Get followers and followings count
     const [followers, followings] = await Promise.all([
       (await import('../../../../models/Follow')).default.countDocuments({ following: userId, status: 'accepted', isDeleted: false }),
       (await import('../../../../models/Follow')).default.countDocuments({ follower: userId, status: 'accepted', isDeleted: false })
     ]);
-  
-    const userObj = user.toObject ? user.toObject() : user;
-    userObj.userId = userObj._id?.toString?.() ?? userObj._id;
-    delete userObj._id;
-  
-    // Ensure all new fields are present in the response
-    userObj.refreshToken = userObj.refreshToken || { token: '', expiresAt: null };
-    userObj.otp = userObj.otp || '';
-    userObj.otpExpiresAt = userObj.otpExpiresAt || null;
-    userObj.followers = followers;
-    userObj.followings = followings;
-    return NextResponse.json({ data: { status: true, message: 'Profile fetched', user: userObj } });
+
+
+    const raw = user.toObject ? user.toObject() : user;
+    const profile = {
+      userId: raw._id?.toString?.() ?? raw._id,
+      countryCode: raw.countryCode || '',
+      mobile: raw.mobile || '',
+      aadhar: raw.aadhar || '',
+      username: raw.username || '',
+      email: raw.email || '',
+      bio: raw.bio || '',
+      profileImage: raw.profileImage || '',
+      coverImage: raw.coverImage || '',
+      isVerified: !!raw.isVerified,
+      followers,
+      followings
+    };
+    // console.log(profile);
+    
+    return NextResponse.json({ data: { status: true, message: 'Profile fetched', user: profile } });
   } catch (error) {
     console.error('Error fetching user profile:', error);
     const message = (error instanceof Error) ? error.message : 'Internal server error';

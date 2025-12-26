@@ -1,6 +1,6 @@
 "use client";
 import React, { useState, useEffect } from 'react';
-import { useApiStore } from '../../../store/useApiStore';
+import { useApiStore } from '../../store/useApiStore';
 import { Box, TextField, Typography, CircularProgress, Alert } from '@mui/material';
 import Button from '../../components/common/Button';
 

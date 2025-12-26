@@ -8,6 +8,8 @@ export const swagger = {
         parameters: [
           { name: "userId", in: "query", schema: { type: "string" }, description: "User ID for profile posts", example: "65a1b2c3d4e5f6a7b8c9d0e1" },
           { name: "feed", in: "query", schema: { type: "boolean", default: false }, description: "Set to true for main feed", example: false },
+          { name: "type", in: "query", schema: { type: "string", enum: ["video", "image", "text"] }, description: "Filter posts by type (video, image, text)", example: "video" },
+          { name: "hashtag", in: "query", schema: { type: "string" }, description: "Filter posts by hashtag (without #, e.g. fun)", example: "fun" },
           { name: "page", in: "query", schema: { type: "integer", default: 1 }, description: "Page number", example: 1 },
           { name: "limit", in: "query", schema: { type: "integer", default: 10 }, description: "Results per page", example: 10 },
           { name: "sort", in: "query", schema: { type: "string", default: "createdAt" }, description: "Sort field", example: "createdAt" }
@@ -15,7 +17,58 @@ export const swagger = {
         responses: {
           "200": {
             description: "List of posts",
-            content: { "application/json": {} }
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    data: {
+                      type: "object",
+                      properties: {
+                        status: { type: "boolean" },
+                        posts: { type: "array", items: { type: "object" } },
+                        trending: {
+                          type: "array",
+                          description: "Trending hashtags (if feed=true)",
+                          items: {
+                            type: "object",
+                            properties: {
+                              tag: { type: "string" },
+                              count: { type: "number" }
+                            }
+                          }
+                        },
+                        pagination: {
+                          type: "object",
+                          properties: {
+                            page: { type: "integer" },
+                            limit: { type: "integer" },
+                            total: { type: "integer" },
+                            totalPages: { type: "integer" }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                example: {
+                  data: {
+                    status: true,
+                    posts: [/* ...post objects... */],
+                    trending: [
+                      { tag: "fun", count: 42 },
+                      { tag: "music", count: 30 }
+                    ],
+                    pagination: {
+                      page: 1,
+                      limit: 10,
+                      total: 100,
+                      totalPages: 10
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -28,8 +81,12 @@ export const swagger = {
 import { NextRequest, NextResponse } from 'next/server';
 import { connectToDB } from '../../../../lib/mongoose';
 import Post from '../../../../models/Post';
+import Hashtag from '../../../../models/Hashtag';
 import mongoose from 'mongoose';
+import Comment from '../../../../models/Comment';
 import Vote from '../../../../models/Vote';
+import Like from '../../../../models/Like';
+import Follow from '../../../../models/Follow';
 
 // GET /api/post/list?user=...&page=1&limit=10&sort=createdAt
 // GET /api/post/list?feed=true&userId=...&page=1&limit=10&sort=createdAt
@@ -43,12 +100,22 @@ export async function GET(req: NextRequest) {
     const page = parseInt(searchParams.get('page') || '1', 10);
     const limit = parseInt(searchParams.get('limit') || '10', 10);
     const sort = searchParams.get('sort') || 'createdAt';
+    const type = searchParams.get('type');
+    const hashtag = searchParams.get('hashtag');
+    // console.log(type);'=
+
     let filter: any = { isDeleted: false };
     if (userId) {
       filter.user = new mongoose.Types.ObjectId(userId);
     } else if (feed) {
       // TODO: Add logic for following users, algorithmic feed, etc.
       // For now, just return all posts (could filter by following in future)
+    }
+    if (type) {
+      filter.type = type;
+    }
+    if (hashtag) {
+      filter.hashtags = hashtag.toLowerCase();
     }
     const posts = await Post.aggregate([
       { $match: filter },
@@ -92,10 +159,48 @@ export async function GET(req: NextRequest) {
     // For poll/quiz posts, aggregate votes from Vote model
     const postIds = posts.map((p: any) => p._id);
     const votes = await Vote.find({ post: { $in: postIds } });
+    // Get comment counts for all posts in one query
+    const commentCountsArr = await Comment.aggregate([
+      { $match: { postId: { $in: postIds }, isDeleted: false } },
+      { $group: { _id: '$postId', count: { $sum: 1 } } }
+    ]);
+    const commentCounts: Record<string, number> = {};
+    commentCountsArr.forEach((c: any) => {
+      commentCounts[c._id.toString()] = c.count;
+    });
+
+    // Get like counts for all posts in one query
+    const likeCountsArr = await Like.aggregate([
+      { $match: { targetId: { $in: postIds }, targetType: 'post', isDeleted: false } },
+      { $group: { _id: '$targetId', count: { $sum: 1 } } }
+    ]);
+    const likeCounts: Record<string, number> = {};
+    likeCountsArr.forEach((l: any) => {
+      likeCounts[l._id.toString()] = l.count;
+    });
+
+    // Get followers count for all post users
+    const userIds = posts.map((p: any) => p.user?._id).filter(Boolean);
+    const followersArr = await Follow.aggregate([
+      { $match: { following: { $in: userIds }, status: 'accepted', isDeleted: false } },
+      { $group: { _id: '$following', count: { $sum: 1 } } }
+    ]);
+    const followersCountMap: Record<string, number> = {};
+    followersArr.forEach((f: any) => {
+      followersCountMap[f._id.toString()] = f.count;
+    });
+
     const postsWithPollStats = posts.map(post => {
       // Convert _id to postId for all posts
       const { _id, ...rest } = post;
       let basePost = { ...rest, postId: _id };
+      // Add commentCount and likeCount
+      const commentCount = commentCounts[_id.toString()] || 0;
+      const likeCount = likeCounts[_id.toString()] || 0;
+      // Add followersCount to user
+      if (basePost.user && basePost.user._id) {
+        basePost.user.followersCount = followersCountMap[basePost.user._id.toString()] || 0;
+      }
       if ((post.type === 'poll' || post.type === 'quiz') && Array.isArray(post.options)) {
         const postVotes = votes.filter((v: any) => v.post.toString() === post._id.toString());
         const totalVotes = postVotes.length;
@@ -112,15 +217,20 @@ export async function GET(req: NextRequest) {
             : 0
         }));
         // Remove original options from response, send as 'options' key
-        return { ...basePost, totalVotes, options: pollResults };
+        return { ...basePost, totalVotes, options: pollResults, commentCount, likeCount };
       }
-      return basePost;
+      return { ...basePost, commentCount, likeCount };
     });
     const total = await Post.countDocuments(filter);
+    let trending = [];
+    if (feed) {
+      trending = await Hashtag.find({}).sort({ count: -1 }).limit(10).select('tag count -_id');
+    }
     return NextResponse.json({
       data: {
         status: true,
         posts: postsWithPollStats,
+        trending,
         pagination: {
           page,
           limit,

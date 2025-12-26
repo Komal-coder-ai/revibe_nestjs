@@ -67,7 +67,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ data: { status: true, message: 'Unfollowed' } });
     }
 
-    const status = targetUser.isPrivate ? 'pending' : 'accepted';
+    const status = targetUser.profileType === 'private' ? 'pending' : 'accepted';
     follow = await Follow.create({ follower: userId, following: targetUserId, status });
     return NextResponse.json(
       {

@@ -1,6 +1,6 @@
 "use client";
 import React, { useEffect, useState } from 'react';
-import { useApiStore } from '../../../store/useApiStore';
+import { useApiStore } from '../../store/useApiStore';
 import { Box, Typography, Pagination, CircularProgress } from '@mui/material';
 import CustomTable from '../../components/common/CustomTable';
 

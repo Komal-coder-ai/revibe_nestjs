@@ -33,6 +33,17 @@ export const swagger = {
                     orientation: "landscape",
                     format: "jpeg"
                   }
+                ],
+                coverImage: [
+                  {
+                    imageUrl: "cover_url",
+                    thumbUrl: "cover_thumb_url",
+                    type: "image/jpeg",
+                    width: "1920",
+                    height: "1080",
+                    orientation: "landscape",
+                    format: "jpeg"
+                  }
                 ]
               }
             }
@@ -65,6 +76,21 @@ export const swagger = {
           email: { type: "string", format: "email" },
           bio: { type: "string" },
           profileImage: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                imageUrl: { type: "string" },
+                thumbUrl: { type: "string" },
+                type: { type: "string" },
+                width: { type: "string" },
+                height: { type: "string" },
+                orientation: { type: "string" },
+                format: { type: "string" }
+              }
+            }
+          },
+          coverImage: {
             type: "array",
             items: {
               type: "object",
@@ -113,14 +139,57 @@ export async function PATCH(req: Request) {
     await connectToDB();
     const body = await req.json();
 
-    const { userId, name, mobile, countryCode, username, email, bio, profileImage } = body;
-    if (!userId) return NextResponse.json({ data: { status: false, message: 'userId required' } }, { status: 400 });
+    const { userId, name, mobile, countryCode, username, email, bio, profileImage, coverImage } = body;
+    if (!userId) return NextResponse.json(
+      {
+        data: {
+          status: false,
+          message: 'userId required'
+        }
+      },
+      { status: 400 });
 
     // Check for unique username if provided
     if (username) {
       const existing = await User.findOne({ username, _id: { $ne: userId } });
       if (existing) {
-        return NextResponse.json({ data: { status: false, message: 'Username already taken' } }, { status: 409 });
+        return NextResponse.json(
+          {
+            data:
+            {
+              status: false,
+              message: 'Username already taken'
+            }
+          }, { status: 409 });
+      }
+    }
+    // Check for unique email if provided
+    if (email) {
+      const existing = await User.findOne({ email, _id: { $ne: userId } });
+      if (existing) {
+        return NextResponse.json(
+          {
+            data:
+            {
+              status: false,
+              message: 'Email already in use'
+            }
+          }, { status: 409 });
+      }
+    }
+
+    // check for unique mobile if provided
+    if (mobile && countryCode) {
+      const existing = await User.findOne({ mobile, countryCode, _id: { $ne: userId } });
+      if (existing) {
+        return NextResponse.json(
+          {
+            data:
+            {
+              status: false,
+              message: 'Mobile number already in use'
+            }
+          }, { status: 409 });
       }
     }
 
@@ -140,6 +209,17 @@ export async function PATCH(req: Request) {
         }
       } else {
         update.profileImage = profileImage;
+      }
+    }
+    if (coverImage) {
+      if (typeof coverImage === 'string') {
+        try {
+          update.coverImage = JSON.parse(coverImage);
+        } catch {
+          update.coverImage = [];
+        }
+      } else {
+        update.coverImage = coverImage;
       }
     }
 

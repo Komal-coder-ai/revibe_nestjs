@@ -24,8 +24,24 @@ const UserSchema = new Schema(
       ],
       default: [],
     },
-    
+
+    coverImage: {
+      type: [
+        {
+          imageUrl: { type: String, default: '' },
+          thumbUrl: { type: String, trim: true, default: '' },
+          type: { type: String, trim: true, default: '' },
+          width: { type: String, trim: true, default: '' },
+          height: { type: String, trim: true, default: '' },
+          orientation: { type: String, trim: true, default: '' },
+          format: { type: String, trim: true, default: '' },
+        }
+      ],
+      default: [],
+    },
+
     isVerified: { type: Boolean, default: false },
+    profileType: { type: String, enum: ['public', 'private'], default: 'public' },
     otp: { type: String, default: '' },
     otpExpiresAt: { type: Date, default: null },
     refreshToken: { type: String, default: '' },
@@ -39,23 +55,23 @@ const UserSchema = new Schema(
 );
 
 // Pre-save hook to ensure profileImage is always an array of objects
-UserSchema.pre('save', function (next) {
-  if (typeof this.profileImage === 'string') {
-    this.profileImage = [{
-      imageUrl: this.profileImage,
-      thumbUrl: '',
-      type: '',
-      width: '',
-      height: '',
-      orientation: '',
-      format: ''
-    }];
-  }
-  if (!Array.isArray(this.profileImage)) {
-    this.profileImage = [];
-  }
-  next();
-});
+// UserSchema.pre('save', function (next) {
+//   if (typeof this.profileImage === 'string') {
+//     this.profileImage = [{
+//       imageUrl: this.profileImage,
+//       thumbUrl: '',
+//       type: '',
+//       width: '',
+//       height: '',
+//       orientation: '',
+//       format: ''
+//     }];
+//   }
+//   if (!Array.isArray(this.profileImage)) {
+//     this.profileImage = [];
+//   }
+//   next();
+// });
 
 const User = (mongoose.models.User as mongoose.Model<any>) || mongoose.model('User', UserSchema);
 export default User;

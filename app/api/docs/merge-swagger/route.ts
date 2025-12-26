@@ -1,9 +1,11 @@
+import { swagger as likeTargetSwagger } from '../../like/target/route';
 import { swagger as cloudinaryUploadSwagger } from '../../cloudinary/upload/route';
 import { swagger as cloudinaryDeleteSwagger } from '../../cloudinary/delete/route';
 import { swagger as postCreateSwagger } from '../../post/create/route';
 import { swagger as postEditSwagger } from '../../post/edit/route';
 import { swagger as postDeleteSwagger } from '../../post/delete/route';
 import { swagger as postListSwagger } from '../../post/list/route';
+import { swagger as postDetailSwagger } from '../../post/detail/route';
 import { NextResponse } from 'next/server';
 import { swagger as loginSwagger } from '../../auth/login/route';
 import { swaggerDoc as demoLoginSwagger } from '../../auth/demoLogin/route';
@@ -29,6 +31,10 @@ import { swagger as followCountsSwagger } from '../../follow/counts/route';
 import { swagger as followBlockedSwagger } from '../../follow/blocked/route';
 import { swagger as followingSwagger } from '../../follow/following/route';
 import { swagger as postVoteSwagger } from '../../post/vote/route';
+import { swagger as commentSwagger } from '../../comment/add/route';
+import { swagger as commentListSwagger } from '../../comment/list/route';
+import { swagger as commentUpdateSwagger } from '../../comment/update/route';
+import { swagger as commentDeleteSwagger } from '../../comment/delete/route';
 
 function mergeSpecs(specs: any[]) {
   const base = {
@@ -85,8 +91,14 @@ export async function GET() {
     postDeleteSwagger,
     postListSwagger,
     postVoteSwagger,
+    postDetailSwagger,
     cloudinaryUploadSwagger,
     cloudinaryDeleteSwagger,
+    commentSwagger,
+    commentListSwagger,
+    commentUpdateSwagger,
+    commentDeleteSwagger,
+    likeTargetSwagger
   ];
   const merged = mergeSpecs(specs);
   return NextResponse.json(merged);

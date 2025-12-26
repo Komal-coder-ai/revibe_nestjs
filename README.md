@@ -72,15 +72,20 @@ This structure ensures scalability, maintainability, and ease of extension for f
 
 ## Key Features
 
-- Modular Next.js API backend (auth, user, admin, follow)
+- Modular Next.js API backend (auth, user, admin, follow, post, comment, cloudinary)
 - Zod validation per module
-- Mongoose models for User and Follow
+- Mongoose models for User, Admin, Post, Comment, Follow, Vote
 - OTP and demo login flows
 - Unique username and referral code logic
 - Referral code validation and referral tracking
 - Followers/following APIs with search, pagination, and follower count
+- CRUD APIs for posts and comments, voting, likes, replies
+- Cloudinary upload and delete endpoints
+- Admin dashboard UI with reusable components
+- Context and hooks for authentication, API, pagination, etc.
 - Swagger/OpenAPI documentation for all endpoints
 - Public API (no JWT required)
+- Scalable, maintainable, and easy to extend
 - Scalable, maintainable, and easy to extend
 
 ---
