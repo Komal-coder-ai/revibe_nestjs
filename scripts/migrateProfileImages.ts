@@ -3,7 +3,7 @@ import User from '../models/User';
 
 // This script will migrate all users with a string profileImage to an array of objects
 async function migrateProfileImages() {
-  await mongoose.connect(process.env.MONGODB_URI || '', { useNewUrlParser: true, useUnifiedTopology: true });
+  await mongoose.connect(process.env.MONGODB_URI || '');
   const users = await User.find({ profileImage: { $type: 'string' } });
   let updated = 0;
   for (const user of users) {
