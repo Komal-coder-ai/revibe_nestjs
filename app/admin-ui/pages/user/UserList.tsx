@@ -31,7 +31,7 @@ const UserList: React.FC = () => {
   useEffect(() => {
     fetchApi(`adminUserList?page=${page}&limit=10`, {
       method: 'GET'
-    });
+    }); 
   }, [fetchApi, page]);
 
   const handlePageChange = (_: any, value: number) => {
