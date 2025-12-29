@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import User from './User';
+import User from '../models/User';
 
 // This script will migrate all users with a string profileImage to an array of objects
 async function migrateProfileImages() {
