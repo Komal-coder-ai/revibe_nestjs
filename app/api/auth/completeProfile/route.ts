@@ -127,7 +127,38 @@ export const swagger = {
 import { NextResponse } from 'next/server';
 import { connectToDB } from '../../../../lib/mongoose';
 import User from '../../../../models/User';
-import { completeProfileSchema } from '../validator/schemas';
+import { z } from 'zod';
+
+export const completeProfileSchema = z.object({
+  userId: z.string(),
+  name: z.string().min(3),
+  username: z.string().min(3),
+  email: z.string().email(),
+  bio: z.string().optional(),
+  mobile: z.string().optional(),
+  countryCode: z.string().optional(),
+  profileImage: z.array(z.object({
+    imageUrl: z.string(),
+    thumbUrl: z.string(),
+    type: z.string(),
+    width: z.string(),
+    height: z.string(),
+    orientation: z.string(),
+    format: z.string(),
+  })).optional(),
+  coverImage: z.array(z.object({
+    imageUrl: z.string(),
+    thumbUrl: z.string(),
+    type: z.string(),
+    width: z.string(),
+    height: z.string(),
+    orientation: z.string(),
+    format: z.string(),
+  })).optional(),
+  referralCode: z.string().optional(),
+});
+
+// ...existing code...
 
 export async function POST(req: Request) {
   try {
