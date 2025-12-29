@@ -6,7 +6,8 @@ export const swagger = {
         tags: ["Post"],
         summary: "List posts with pagination",
         parameters: [
-          { name: "userId", in: "query", schema: { type: "string" }, description: "User ID for profile posts", example: "65a1b2c3d4e5f6a7b8c9d0e1" },
+          { name: "userId", in: "query", required: true, schema: { type: "string" }, description: "Currently logged-in user ID (for like/feed info) (required)", example: "65a1b2c3d4e5f6a7b8c9d0e1" },
+          { name: "targetUserId", in: "query", schema: { type: "string" }, description: "User ID whose posts to fetch (profile view)", example: "65a1b2c3d4e5f6a7b8c9d0e2" },
           { name: "feed", in: "query", schema: { type: "boolean", default: false }, description: "Set to true for main feed", example: false },
           { name: "type", in: "query", schema: { type: "string", enum: ["video", "image", "text"] }, description: "Filter posts by type (video, image, text)", example: "video" },
           { name: "hashtag", in: "query", schema: { type: "string" }, description: "Filter posts by hashtag (without #, e.g. fun)", example: "fun" },
@@ -26,7 +27,31 @@ export const swagger = {
                       type: "object",
                       properties: {
                         status: { type: "boolean" },
-                        posts: { type: "array", items: { type: "object" } },
+                        posts: {
+                          type: "array",
+                          items: {
+                            type: "object",
+                            properties: {
+                              postId: { type: "string" },
+                              user: { type: "object" },
+                              taggedUsers: { type: "array" },
+                              type: { type: "string" },
+                              media: { type: "array" },
+                              text: { type: "string" },
+                              caption: { type: "string" },
+                              location: { type: "string" },
+                              hashtags: { type: "array" },
+                              options: { type: "array" },
+                              correctOption: { type: "integer" },
+                              createdAt: { type: "string" },
+                              updatedAt: { type: "string" },
+                              commentCount: { type: "integer" },
+                              likeCount: { type: "integer" },
+                              userLike: { type: "boolean", description: "Whether the logged-in user has liked this post" },
+                              totalVotes: { type: "integer", description: "Total votes (for poll/quiz)" }
+                            }
+                          }
+                        },
                         trending: {
                           type: "array",
                           description: "Trending hashtags (if feed=true)",
@@ -95,7 +120,12 @@ export async function GET(req: NextRequest) {
   try {
     await connectToDB();
     const { searchParams } = new URL(req.url);
+    // userId: currently logged-in user (for like/feed info), targetUserId: whose posts to fetch
     const userId = searchParams.get('userId');
+    const targetUserId = searchParams.get('targetUserId');
+    if (!userId) {
+      return NextResponse.json({ data: { status: false, message: 'userId is required' } }, { status: 400 });
+    }
     const feed = searchParams.get('feed') === 'true';
     const page = parseInt(searchParams.get('page') || '1', 10);
     const limit = parseInt(searchParams.get('limit') || '10', 10);
@@ -105,12 +135,14 @@ export async function GET(req: NextRequest) {
     // console.log(type);'=
 
     let filter: any = { isDeleted: false };
-    if (userId) {
-      filter.user = new mongoose.Types.ObjectId(userId);
+    // If targetUserId is provided, fetch posts for that user (profile view)
+    if (targetUserId) {
+      filter.user = new mongoose.Types.ObjectId(targetUserId);
     } else if (feed) {
       // TODO: Add logic for following users, algorithmic feed, etc.
       // For now, just return all posts (could filter by following in future)
     }
+    // If not profile view, but userId is provided, you can use it for feed logic or personalization
     if (type) {
       filter.type = type;
     }
@@ -159,6 +191,17 @@ export async function GET(req: NextRequest) {
     // For poll/quiz posts, aggregate votes from Vote model
     const postIds = posts.map((p: any) => p._id);
     const votes = await Vote.find({ post: { $in: postIds } });
+
+    // Get like status for each post for the current user (userId)
+    let userLikesMap: Record<string, boolean> = {};
+    if (userId) {
+      const userLikes = await Like.find({ targetId: { $in: postIds }, targetType: 'post', user: userId, isDeleted: false }).select('targetId');
+      userLikesMap = userLikes.reduce((acc: Record<string, boolean>, like: any) => {
+        acc[like.targetId.toString()] = true;
+        return acc;
+      }, {});
+    }
+
     // Get comment counts for all posts in one query
     const commentCountsArr = await Comment.aggregate([
       { $match: { postId: { $in: postIds }, isDeleted: false } },
@@ -201,6 +244,8 @@ export async function GET(req: NextRequest) {
       if (basePost.user && basePost.user._id) {
         basePost.user.followersCount = followersCountMap[basePost.user._id.toString()] || 0;
       }
+      // Add userLike status for the current user
+      const userLike = userLikesMap[_id.toString()] || false;
       if ((post.type === 'poll' || post.type === 'quiz') && Array.isArray(post.options)) {
         const postVotes = votes.filter((v: any) => v.post.toString() === post._id.toString());
         const totalVotes = postVotes.length;
@@ -217,9 +262,9 @@ export async function GET(req: NextRequest) {
             : 0
         }));
         // Remove original options from response, send as 'options' key
-        return { ...basePost, totalVotes, options: pollResults, commentCount, likeCount };
+        return { ...basePost, totalVotes, options: pollResults, commentCount, likeCount, userLike };
       }
-      return { ...basePost, commentCount, likeCount };
+      return { ...basePost, commentCount, likeCount, userLike };
     });
     const total = await Post.countDocuments(filter);
     let trending = [];
