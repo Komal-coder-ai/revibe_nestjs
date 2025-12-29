@@ -25,8 +25,13 @@ const UserList: React.FC = () => {
   const [page, setPage] = useState(1);
   const { data, loading, error, fetchApi } = useApiStore();
 
+  // useEffect(() => {
+  //   fetchApi('adminUserList', { method: 'GET', urlParams: { page, limit: 10 } });
+  // }, [fetchApi, page]);
   useEffect(() => {
-    fetchApi('adminUserList', { method: 'GET', urlParams: { page, limit: 10 } });
+    fetchApi(`adminUserList?page=${page}&limit=10`, {
+      method: 'GET'
+    });
   }, [fetchApi, page]);
 
   const handlePageChange = (_: any, value: number) => {
@@ -37,11 +42,13 @@ const UserList: React.FC = () => {
   const totalPages = data?.data?.totalPages || 1;
 
   const columns = [
-    { id: 'profileImage', label: 'Image', render: (user: any) => user.profileImage && user.profileImage.length > 0 && user.profileImage[0].thumbUrl ? (
-      <img src={user.profileImage[0].thumbUrl || user.profileImage[0].imageUrl} alt="profile" style={{ width: 32, height: 32, borderRadius: '50%' }} />
-    ) : (
-      <span>-</span>
-    ) },
+    {
+      id: 'profileImage', label: 'Image', render: (user: any) => user.profileImage && user.profileImage.length > 0 && user.profileImage[0].thumbUrl ? (
+        <img src={user.profileImage[0].thumbUrl || user.profileImage[0].imageUrl} alt="profile" style={{ width: 32, height: 32, borderRadius: '50%' }} />
+      ) : (
+        <span>-</span>
+      )
+    },
     { id: 'name', label: 'Name' },
     { id: 'email', label: 'Email' },
     { id: 'username', label: 'Username' },
