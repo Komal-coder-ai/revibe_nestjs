@@ -7,7 +7,7 @@ import dynamic from "next/dynamic";
 const AdminLogin = dynamic(() => import("./admin-ui/pages/login/AdminLogin"));
 const AdminProfile = dynamic(() => import("./admin-ui/pages/profile/AdminProfile"));
 const AdminLayout = dynamic(() => import("./admin-ui/components/AdminLayout"));
-
+  
 export default function Home() {
   const [isLoggedIn, setIsLoggedIn] = useState<null | boolean>(null);
 

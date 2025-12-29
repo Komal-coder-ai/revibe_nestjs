@@ -6,7 +6,7 @@ export default function DashboardPage() {
   return (
     <Box sx={{ p: 4 }}>
       <Typography variant="h4" fontWeight={700} mb={2}>
-        Admin Dashboard
+        Admin Dashboardxx
       </Typography>
       <Typography variant="body1">
         Welcome to the admin dashboard! Here you can view stats, manage users, posts, and more.
