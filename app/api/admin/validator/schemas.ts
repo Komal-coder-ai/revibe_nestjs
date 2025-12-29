@@ -1,4 +1,4 @@
-export { completeProfileSchema } from '../completeProfile/route';
+export { completeProfileSchema } from '../../auth/completeProfile/route';
 import { z } from 'zod';
 
 export const updateAdminProfileSchema = z.object({
